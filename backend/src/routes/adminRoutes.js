@@ -2,7 +2,15 @@ const express = require('express');
 const { protect } = require('../middlewares/authMiddleware');
 const { adminOnly } = require('../middlewares/adminMiddleware');
 const { listReports, updateReport, deleteReport } = require('../controllers/reportController');
-const { getDashboard, listPosts, updatePost, deletePost } = require('../controllers/adminController');
+const {
+  getDashboard,
+  listPosts,
+  updatePost,
+  deletePost,
+  listUsers,
+  updateUser,
+  deleteUser,
+} = require('../controllers/adminController');
 
 const router = express.Router();
 
@@ -11,6 +19,11 @@ router.use(protect, adminOnly);
 
 // Dashboard
 router.get('/dashboard', getDashboard);
+
+// Users
+router.get('/users', listUsers);
+router.put('/users/:id', updateUser);
+router.delete('/users/:id', deleteUser);
 
 // Posts
 router.get('/posts', listPosts);
@@ -22,6 +35,6 @@ router.get('/reports', listReports);
 router.put('/reports/:id', updateReport);
 router.delete('/reports/:id', deleteReport);
 
-// Se them: /users, /comments (khi model User co role/status va co model Comment)
+// Se them: /comments (khi nhom co model Comment)
 
 module.exports = router;

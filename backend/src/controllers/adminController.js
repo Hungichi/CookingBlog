@@ -189,3 +189,150 @@ exports.deletePost = async (req, res, next) => {
     next(err);
   }
 };
+
+
+// ================= USERS =================
+// Can model User co `role` ('user' | 'admin') va `status` ('active' | 'suspended')
+
+const USER_ROLES = ['user', 'admin'];
+const USER_STATUSES = ['active', 'suspended'];
+
+// Tranh ky tu dac biet trong o tim kiem lam hong regex
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// GET /api/admin/users?search=kim&status=active&page=1&limit=20
+exports.listUsers = async (req, res, next) => {
+  try {
+    const { search, status, page = 1, limit = 20 } = req.query;
+
+    const filter = {};
+    if (status && USER_STATUSES.includes(status)) filter.status = status;
+    if (search && search.trim()) {
+      const kw = new RegExp(escapeRegex(search.trim()), 'i');
+      filter.$or = [{ username: kw }, { email: kw }];
+    }
+
+    const pageNum = Math.max(parseInt(page) || 1, 1);
+    const limitNum = Math.min(Math.max(parseInt(limit) || 20, 1), 100);
+
+    const [users, total] = await Promise.all([
+      User.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum)
+        .select('username email avatar role status createdAt')
+        .lean(),
+      User.countDocuments(filter),
+    ]);
+
+    // Dem so bai viet cua tung user trong trang nay
+    const counts = await Post.aggregate([
+      { $match: { author: { $in: users.map((u) => u._id) } } },
+      { $group: { _id: '$author', count: { $sum: 1 } } },
+    ]);
+    const countMap = Object.fromEntries(counts.map((c) => [String(c._id), c.count]));
+
+    const data = users.map((u) => ({
+      ...u,
+      role: u.role || 'user',
+      status: u.status || 'active',
+      postsCount: countMap[String(u._id)] || 0,
+    }));
+
+    res.json({
+      success: true,
+      data,
+      pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/users/:id   body: { status: 'active' | 'suspended', role: 'user' | 'admin' }
+exports.updateUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status, role } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ success: false, message: 'ID không hợp lệ' });
+    }
+    if (String(req.user._id) === id) {
+      return res.status(400).json({ success: false, message: 'Không thể tự khóa hoặc đổi quyền chính mình' });
+    }
+
+    const update = {};
+    if (status !== undefined) {
+      if (!USER_STATUSES.includes(status)) {
+        return res.status(400).json({ success: false, message: 'Trạng thái không hợp lệ' });
+      }
+      update.status = status;
+    }
+    if (role !== undefined) {
+      if (!USER_ROLES.includes(role)) {
+        return res.status(400).json({ success: false, message: 'Vai trò không hợp lệ' });
+      }
+      update.role = role;
+    }
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ success: false, message: 'Không có gì để cập nhật' });
+    }
+
+    const user = await User.findByIdAndUpdate(id, update, { returnDocument: 'after', runValidators: true })
+      .select('username email avatar role status createdAt');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+    }
+
+    await AdminLog.create({
+      admin: req.user._id,
+      action: 'user.update',
+      targetType: 'User',
+      targetId: user._id,
+      details: JSON.stringify(update),
+    });
+
+    res.json({ success: true, data: user });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// DELETE /api/admin/users/:id
+exports.deleteUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ success: false, message: 'ID không hợp lệ' });
+    }
+    if (String(req.user._id) === id) {
+      return res.status(400).json({ success: false, message: 'Không thể tự xóa chính mình' });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+    }
+
+    // Giong cach xoa tai khoan cua Viet: don id khoi followers/following cua nguoi khac
+    await User.updateMany(
+      { $or: [{ followers: user._id }, { following: user._id }] },
+      { $pull: { followers: user._id, following: user._id } }
+    );
+    await User.deleteOne({ _id: user._id });
+
+    await AdminLog.create({
+      admin: req.user._id,
+      action: 'user.delete',
+      targetType: 'User',
+      targetId: user._id,
+      details: user.email,
+    });
+
+    res.json({ success: true, message: 'Đã xóa người dùng' });
+  } catch (err) {
+    next(err);
+  }
+};
