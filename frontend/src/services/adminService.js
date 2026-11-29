@@ -12,6 +12,16 @@ export const updateAdminPost = (id, body) =>
 export const deleteAdminPost = (id) =>
   api.delete(`/admin/posts/${id}`).then((res) => res.data);
 
+// ===== Reports =====
+export const getAdminReports = (params = {}) =>
+  api.get('/admin/reports', { params }).then((res) => res.data);
+
+export const updateAdminReport = (id, body) =>
+  api.put(`/admin/reports/${id}`, body).then((res) => res.data);
+
+export const deleteAdminReport = (id) =>
+  api.delete(`/admin/reports/${id}`).then((res) => res.data);
+
 // Lay thong bao loi de hien thi cho nguoi dung
 export const getErrorMessage = (err) => {
   const status = err?.response?.status;
