@@ -117,6 +117,9 @@ const login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: invalidMsg });
     }
 
+    if (user.status === 'suspended') {
+      return res.status(403).json({ success: false, message: 'Tài khoản đã bị khóa' });
+    }
     //tao token
     const token = jwt.sign({ id: user._id, tv: user.tokenVersion }, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN || '7d',
@@ -131,6 +134,7 @@ const login = async (req, res, next) => {
           id: user._id,
           username: user.username,
           email: user.email,
+          role: user.role,
           avatar: user.avatar,
           bio: user.bio,
         },

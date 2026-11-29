@@ -12,6 +12,8 @@ const userSchema = new mongoose.Schema(
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
     tokenVersion: { type: Number, default: 0, select: false },
+    role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    status: { type: String, enum: ['active', 'suspended'], default: 'active' },
   },
   { timestamps: true }
 );
