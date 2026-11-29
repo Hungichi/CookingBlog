@@ -1,0 +1,191 @@
+const mongoose = require('mongoose');
+const User = require('../models/User');
+const Post = require('../models/Post');
+const Report = require('../models/Report');
+const AdminLog = require('../models/AdminLog');
+const { POST_STATUSES, POST_TYPES } = require('../models/Post');
+
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const percentChange = (now, before) => {
+  if (before === 0) return now > 0 ? 100 : 0;
+  return Math.round(((now - before) / before) * 1000) / 10;
+};
+
+// ================= DASHBOARD =================
+
+// GET /api/admin/dashboard
+exports.getDashboard = async (req, res, next) => {
+  try {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const beforeThisMonth = { createdAt: { $lt: startOfMonth } };
+
+    const [
+      totalUsers, usersBefore,
+      totalPosts, postsBefore,
+      published, publishedBefore,
+      pendingReports, pendingBefore,
+      latestUsers, latestPosts, latestReports,
+    ] = await Promise.all([
+      User.countDocuments(),
+      User.countDocuments(beforeThisMonth),
+      Post.countDocuments(),
+      Post.countDocuments(beforeThisMonth),
+      Post.countDocuments({ status: 'published' }),
+      Post.countDocuments({ status: 'published', ...beforeThisMonth }),
+      Report.countDocuments({ status: 'pending' }),
+      Report.countDocuments({ status: 'pending', ...beforeThisMonth }),
+      User.find().sort({ createdAt: -1 }).limit(5).select('username email createdAt').lean(),
+      Post.find().sort({ createdAt: -1 }).limit(5).select('title type status author createdAt')
+        .populate('author', 'username').lean(),
+      Report.find().sort({ createdAt: -1 }).limit(5).select('targetType reason reporter createdAt')
+        .populate('reporter', 'username').lean(),
+    ]);
+
+    const activities = [
+      ...latestUsers.map((u) => ({
+        id: `user-${u._id}`,
+        actor: 'New user registered:',
+        action: '',
+        target: u.email,
+        createdAt: u.createdAt,
+      })),
+      ...latestPosts.map((p) => ({
+        id: `post-${p._id}`,
+        actor: p.author?.username || 'Unknown',
+        action: p.status === 'published' ? `published a new ${p.type}` : `created a ${p.status} ${p.type}`,
+        target: p.title,
+        createdAt: p.createdAt,
+      })),
+      ...latestReports.map((r) => ({
+        id: `report-${r._id}`,
+        actor: r.reporter?.username || 'Unknown',
+        action: `reported a ${r.targetType.toLowerCase()}:`,
+        target: r.reason,
+        createdAt: r.createdAt,
+      })),
+    ]
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 5);
+
+    res.json({
+      success: true,
+      data: {
+        stats: {
+          totalUsers: { value: totalUsers, change: percentChange(totalUsers, usersBefore) },
+          totalPosts: { value: totalPosts, change: percentChange(totalPosts, postsBefore) },
+          published: { value: published, change: percentChange(published, publishedBefore) },
+          pendingReports: { value: pendingReports, change: percentChange(pendingReports, pendingBefore) },
+        },
+        activities,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ================= POSTS =================
+
+exports.listPosts = async (req, res, next) => {
+  try {
+    const { status, type, search, page = 1, limit = 20 } = req.query;
+
+    const filter = {};
+    if (status && POST_STATUSES.includes(status)) filter.status = status;
+    if (type && POST_TYPES.includes(type)) filter.type = type;
+    if (search) filter.title = { $regex: search.trim(), $options: 'i' };
+
+    const pageNum = Math.max(parseInt(page) || 1, 1);
+    const limitNum = Math.min(Math.max(parseInt(limit) || 20, 1), 100);
+
+    const [posts, total] = await Promise.all([
+      Post.find(filter)
+        .sort({ createdAt: -1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum)
+        .select('title type status featured author createdAt')
+        .populate('author', 'username')
+        .lean(),
+      Post.countDocuments(filter),
+    ]);
+
+    res.json({
+      success: true,
+      data: posts,
+      pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.updatePost = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status, featured } = req.body;
+
+    if (!isValidId(id)) {
+      return res.status(400).json({ success: false, message: 'ID không hợp lệ' });
+    }
+
+    const update = {};
+    if (status !== undefined) {
+      if (!POST_STATUSES.includes(status)) {
+        return res.status(400).json({ success: false, message: 'Trạng thái không hợp lệ' });
+      }
+      update.status = status;
+    }
+    if (featured !== undefined) update.featured = Boolean(featured);
+
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ success: false, message: 'Không có gì để cập nhật' });
+    }
+
+    const post = await Post.findByIdAndUpdate(id, update, { returnDocument: 'after' })
+      .select('title type status featured author createdAt')
+      .populate('author', 'username');
+    if (!post) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
+    }
+
+    await AdminLog.create({
+      admin: req.user._id,
+      action: 'post.update',
+      targetType: 'Post',
+      targetId: post._id,
+      details: JSON.stringify(update),
+    });
+
+    res.json({ success: true, data: post });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.deletePost = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!isValidId(id)) {
+      return res.status(400).json({ success: false, message: 'ID không hợp lệ' });
+    }
+
+    const post = await Post.findByIdAndDelete(id);
+    if (!post) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
+    }
+
+    await AdminLog.create({
+      admin: req.user._id,
+      action: 'post.delete',
+      targetType: 'Post',
+      targetId: post._id,
+      details: post.title,
+    });
+
+    res.json({ success: true, message: 'Đã xóa bài viết' });
+  } catch (err) {
+    next(err);
+  }
+};
