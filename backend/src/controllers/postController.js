@@ -1,4 +1,13 @@
 const Post = require('../models/Post');
+require('../models/User');
+require('../models/Category');
+
+const AUTHOR_FIELDS = 'username avatar bio';
+const CATEGORY_FIELDS = 'name imageUrl';
+
+function notFoundResponse(res) {
+  return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
+}
 
 exports.list = async (req, res, next) => {
   try {
@@ -55,6 +64,20 @@ exports.featured = async (req, res, next) => {
       .lean();
 
     res.json({ success: true, data: posts });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getPostById = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.id)
+      .populate('author', AUTHOR_FIELDS)
+      .populate('category', CATEGORY_FIELDS);
+
+    if (!post) return notFoundResponse(res);
+
+    res.json({ success: true, data: post });
   } catch (err) {
     next(err);
   }
