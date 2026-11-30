@@ -11,6 +11,11 @@ const {
   updateUser,
   deleteUser,
 } = require('../controllers/adminController');
+const {
+  listComments,
+  approveComment,
+  deleteComment,
+} = require('../controllers/adminCommentController');
 
 const router = express.Router();
 
@@ -30,11 +35,14 @@ router.get('/posts', listPosts);
 router.put('/posts/:id', updatePost);
 router.delete('/posts/:id', deletePost);
 
+// Comments
+router.get('/comments', listComments);
+router.put('/comments/:id/approve', approveComment);
+router.delete('/comments/:id', deleteComment);
+
 // Reports
 router.get('/reports', listReports);
 router.put('/reports/:id', updateReport);
 router.delete('/reports/:id', deleteReport);
-
-// Se them: /comments (khi nhom co model Comment)
 
 module.exports = router;

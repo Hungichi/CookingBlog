@@ -32,6 +32,16 @@ export const updateAdminUser = (id, body) =>
 export const deleteAdminUser = (id) =>
   api.delete(`/admin/users/${id}`).then((res) => res.data);
 
+// ===== Comments =====
+export const getAdminComments = (params = {}) =>
+  api.get('/admin/comments', { params }).then((res) => res.data);
+
+export const approveAdminComment = (id) =>
+  api.put(`/admin/comments/${id}/approve`).then((res) => res.data);
+
+export const deleteAdminComment = (id) =>
+  api.delete(`/admin/comments/${id}`).then((res) => res.data);
+
 // Lay thong bao loi de hien thi cho nguoi dung
 export const getErrorMessage = (err) => {
   const status = err?.response?.status;
