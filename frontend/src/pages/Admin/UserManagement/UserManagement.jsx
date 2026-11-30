@@ -1,77 +1,138 @@
-import { useState } from "react";
-import { FiSearch, FiEye, FiSlash, FiTrash2 } from "react-icons/fi";
+import { useCallback, useEffect, useState } from "react";
+import { FiSearch, FiEye, FiSlash, FiCheckCircle, FiTrash2 } from "react-icons/fi";
 import DataTable from "../../../components/admin/DataTable";
 import StatusBadge from "../../../components/admin/StatusBadge";
-import { mockUsers } from "./mockUsers";
+import {
+  getAdminUsers,
+  updateAdminUser,
+  deleteAdminUser,
+  getErrorMessage,
+} from "../../../services/adminService";
 
 const avatarColors = ["bg-[#a8523a]", "bg-[#2f4a3a]"];
 
+const capitalize = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
+const formatDate = (d) =>
+  new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+// DataTable dung row.id lam key, backend tra ve _id
+const toRow = (u) => ({ ...u, id: u._id });
+
 export default function UserManagement() {
-  const [users, setUsers] = useState(mockUsers);
+  const [users, setUsers] = useState([]);
   const [keyword, setKeyword] = useState("");
+  const [search, setSearch] = useState(""); // tu khoa da "chot" de goi API
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filtered = users.filter(
-    (u) =>
-      u.name.toLowerCase().includes(keyword.toLowerCase()) ||
-      u.email.toLowerCase().includes(keyword.toLowerCase())
-  );
+  // Doi nguoi dung ngung go 400ms roi moi tim, tranh goi API moi lan bam phim
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(keyword.trim()), 400);
+    return () => clearTimeout(timer);
+  }, [keyword]);
 
-  const toggleStatus = (id) =>
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === id
-          ? { ...u, status: u.status === "Active" ? "Suspended" : "Active" }
-          : u
-      )
-    );
-
-  const removeUser = (id) => {
-    if (window.confirm("Xóa người dùng này?")) {
-      setUsers((prev) => prev.filter((u) => u.id !== id));
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getAdminUsers(search ? { search } : {});
+      setUsers(res.data.map(toRow));
+    } catch (err) {
+      setError(getErrorMessage(err));
+      setUsers([]);
+    } finally {
+      setLoading(false);
     }
+  }, [search]);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  const toggleStatus = async (user) => {
+    const newStatus = user.status === "suspended" ? "active" : "suspended";
+    const action = newStatus === "suspended" ? "khóa" : "mở khóa";
+    if (!window.confirm(`Bạn muốn ${action} tài khoản "${user.username}"?`)) return;
+    try {
+      const res = await updateAdminUser(user.id, { status: newStatus });
+      setUsers((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, status: res.data.status } : u))
+      );
+    } catch (err) {
+      alert(getErrorMessage(err));
+    }
+  };
+
+  const removeUser = async (user) => {
+    if (!window.confirm(`Xóa người dùng "${user.username}"? Không thể hoàn tác.`)) return;
+    try {
+      await deleteAdminUser(user.id);
+      setUsers((prev) => prev.filter((u) => u.id !== user.id));
+    } catch (err) {
+      alert(getErrorMessage(err));
+    }
+  };
+
+  const viewUser = (user) => {
+    // TODO: chuyen toi trang profile khi co route, vd navigate(`/users/${user.id}`)
+    console.log("View user", user.id);
   };
 
   const columns = [
     {
-      key: "name",
+      key: "username",
       label: "User",
-      render: (u) => (
+      render: (u, i) => (
         <div className="flex items-center gap-3">
-          <div
-            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium text-white ${
-              avatarColors[u.id % 2]
-            }`}
-          >
-            {u.name[0]}
-          </div>
-          <span className="font-medium">{u.name}</span>
+          {u.avatar ? (
+            <img src={u.avatar} alt={u.username} className="h-7 w-7 rounded-full object-cover" />
+          ) : (
+            <div
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium text-white ${
+                avatarColors[u.username.length % 2]
+              }`}
+            >
+              {u.username.charAt(0).toUpperCase()}
+            </div>
+          )}
+          <span className="font-medium">{u.username}</span>
+          {u.role === "admin" && (
+            <span className="rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              ADMIN
+            </span>
+          )}
         </div>
       ),
     },
     { key: "email", label: "Email" },
-    { key: "posts", label: "Posts" },
+    { key: "postsCount", label: "Posts" },
     {
       key: "status",
       label: "Status",
       render: (u) => (
-        <StatusBadge color={u.status === "Active" ? "green" : "red"}>
-          {u.status}
+        <StatusBadge color={u.status === "suspended" ? "red" : "green"}>
+          {capitalize(u.status)}
         </StatusBadge>
       ),
     },
-    { key: "joined", label: "Joined" },
+    { key: "createdAt", label: "Joined", render: (u) => formatDate(u.createdAt) },
     {
       key: "actions",
       label: "Actions",
       render: (u) => (
         <div className="flex items-center gap-3 text-gray-500">
-          <button title="Xem" className="hover:text-gray-900">
+          <button type="button" title="Xem" onClick={() => viewUser(u)} className="hover:text-gray-900">
             <FiEye size={16} />
           </button>
-          <button title="Khóa / Mở khóa" onClick={() => toggleStatus(u.id)} className="hover:text-gray-900">
-            <FiSlash size={16} />
+          <button
+            type="button"
+            title={u.status === "suspended" ? "Mở khóa" : "Khóa"}
+            onClick={() => toggleStatus(u)}
+            className={u.status === "suspended" ? "text-green-600 hover:text-green-700" : "hover:text-gray-900"}
+          >
+            {u.status === "suspended" ? <FiCheckCircle size={16} /> : <FiSlash size={16} />}
           </button>
-          <button title="Xóa" onClick={() => removeUser(u.id)} className="text-red-500 hover:text-red-700">
+          <button type="button" title="Xóa" onClick={() => removeUser(u)} className="text-red-500 hover:text-red-700">
             <FiTrash2 size={16} />
           </button>
         </div>
@@ -93,7 +154,20 @@ export default function UserManagement() {
           />
         </div>
       </div>
-      <DataTable columns={columns} data={filtered} emptyMessage="Không tìm thấy người dùng" />
+
+      {loading ? (
+        <p className="py-10 text-center text-sm text-gray-400">Đang tải...</p>
+      ) : error ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
+          <p>{error}</p>
+          <button type="button" onClick={fetchUsers}
+            className="mt-3 rounded-md border border-red-300 px-4 py-1.5 text-xs hover:bg-red-100">
+            Thử lại
+          </button>
+        </div>
+      ) : (
+        <DataTable columns={columns} data={users} emptyMessage="Không tìm thấy người dùng" />
+      )}
     </div>
   );
 }
