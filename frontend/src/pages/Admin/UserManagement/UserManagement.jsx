@@ -8,7 +8,8 @@ import {
   deleteAdminUser,
   getErrorMessage,
 } from "../../../services/adminService";
-
+import LoadingState from "../../../components/common/LoadingState";
+import ErrorState from "../../../components/common/ErrorState";
 const avatarColors = ["bg-[#a8523a]", "bg-[#2f4a3a]"];
 
 const capitalize = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
@@ -155,16 +156,10 @@ export default function UserManagement() {
         </div>
       </div>
 
-      {loading ? (
-        <p className="py-10 text-center text-sm text-gray-400">Đang tải...</p>
+            {loading ? (
+        <LoadingState />
       ) : error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
-          <p>{error}</p>
-          <button type="button" onClick={fetchUsers}
-            className="mt-3 rounded-md border border-red-300 px-4 py-1.5 text-xs hover:bg-red-100">
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={error} onRetry={fetchPosts} />
       ) : (
         <DataTable columns={columns} data={users} emptyMessage="Không tìm thấy người dùng" />
       )}

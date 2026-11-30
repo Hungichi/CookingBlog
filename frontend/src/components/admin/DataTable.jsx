@@ -1,3 +1,5 @@
+import EmptyState from "../common/EmptyState";
+
 export default function DataTable({ columns, data, emptyMessage = "Không có dữ liệu" }) {
   return (
     <div className="overflow-x-auto rounded-lg border bg-white">
@@ -14,8 +16,8 @@ export default function DataTable({ columns, data, emptyMessage = "Không có d�
         <tbody>
           {data.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="px-5 py-10 text-center text-gray-400">
-                {emptyMessage}
+              <td colSpan={columns.length}>
+                <EmptyState title={emptyMessage} compact />
               </td>
             </tr>
           ) : (

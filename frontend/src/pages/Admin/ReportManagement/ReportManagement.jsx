@@ -8,7 +8,8 @@ import {
   updateAdminReport,
   getErrorMessage,
 } from "../../../services/adminService";
-
+import LoadingState from "../../../components/common/LoadingState";
+import ErrorState from "../../../components/common/ErrorState";
 // Ten tab hien thi -> gia tri status ma backend dung
 const TABS = ["All", "Pending", "Resolved", "Dismissed"];
 const TAB_TO_STATUS = { Pending: "pending", Resolved: "resolved", Dismissed: "dismissed" };
@@ -115,16 +116,10 @@ export default function ReportManagement() {
         <FilterTabs options={TABS} value={tab} onChange={setTab} />
       </div>
 
-      {loading ? (
-        <p className="py-10 text-center text-sm text-gray-400">Đang tải...</p>
+            {loading ? (
+        <LoadingState />
       ) : error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
-          <p>{error}</p>
-          <button type="button" onClick={fetchReports}
-            className="mt-3 rounded-md border border-red-300 px-4 py-1.5 text-xs hover:bg-red-100">
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={error} onRetry={fetchPosts} />
       ) : (
         <DataTable columns={columns} data={reports} emptyMessage="Không có báo cáo nào." />
       )}

@@ -8,7 +8,10 @@ import {
   deleteAdminComment,
   getErrorMessage,
 } from "../../../services/adminService";
-
+import LoadingState from "../../../components/common/LoadingState";
+import ErrorState from "../../../components/common/ErrorState";
+import EmptyState from "../../../components/common/EmptyState";
+import { FiMessageSquare } from "react-icons/fi";
 const TABS = ["All", "Reported"];
 
 export default function CommentModeration() {
@@ -67,18 +70,16 @@ export default function CommentModeration() {
         <FilterTabs options={TABS} value={tab} onChange={setTab} />
       </div>
 
-      {loading ? (
-        <p className="py-10 text-center text-sm text-gray-400">Đang tải...</p>
+            {loading ? (
+        <LoadingState />
       ) : error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
-          <p>{error}</p>
-          <button type="button" onClick={fetchComments}
-            className="mt-3 rounded-md border border-red-300 px-4 py-1.5 text-xs hover:bg-red-100">
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={error} onRetry={fetchComments} />
       ) : comments.length === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-400">Không có bình luận nào.</p>
+        <EmptyState
+          icon={FiMessageSquare}
+          title={tab === "Reported" ? "Không có bình luận bị báo cáo" : "Chưa có bình luận nào"}
+          message={tab === "Reported" ? "Mọi bình luận đều ổn, không có gì cần xử lý." : undefined}
+        />
       ) : (
         <div className="space-y-4">
           {comments.map((c) => {
