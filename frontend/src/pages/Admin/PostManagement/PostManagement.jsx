@@ -1,69 +1,115 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FiEye, FiEyeOff, FiTrash2 } from "react-icons/fi";
 import DataTable from "../../../components/admin/DataTable";
 import StatusBadge from "../../../components/admin/StatusBadge";
 import FilterTabs from "../../../components/admin/FilterTabs";
-import { mockPosts } from "./mockPosts";
+import {
+  getAdminPosts,
+  updateAdminPost,
+  deleteAdminPost,
+  getErrorMessage,
+} from "../../../services/adminService";
 
-const TABS = ["All", "Published", "Draft", "Archived"];
+// Ten tab hien thi -> gia tri status ma backend dung
+const TABS = ["All", "Published", "Draft", "Hidden"];
+const TAB_TO_STATUS = { Published: "published", Draft: "draft", Hidden: "hidden" };
 
-const statusColor = { Published: "green", Draft: "yellow", Archived: "gray" };
-const typeColor = { Recipe: "red", Story: "gray" };
+const statusColor = { published: "green", draft: "yellow", hidden: "gray" };
+const typeColor = { recipe: "red", story: "gray" };
+
+const capitalize = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
+const formatDate = (d) =>
+  new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+// DataTable dung row.id lam key, backend tra ve _id
+const toRow = (p) => ({ ...p, id: p._id });
 
 export default function PostManagement() {
-  const [posts, setPosts] = useState(mockPosts);
+  const [posts, setPosts] = useState([]);
   const [tab, setTab] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filtered = tab === "All" ? posts : posts.filter((p) => p.status === tab);
+  const fetchPosts = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const params = TAB_TO_STATUS[tab] ? { status: TAB_TO_STATUS[tab] } : {};
+      const res = await getAdminPosts(params);
+      setPosts(res.data.map(toRow));
+    } catch (err) {
+      setError(getErrorMessage(err));
+      setPosts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [tab]);
 
-  const toggleHidden = (id) => {
-    setPosts((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? { ...p, status: p.status === "Archived" ? "Published" : "Archived" }
-          : p
-      )
-    );
+  useEffect(() => {
+    fetchPosts();
+  }, [fetchPosts]);
+
+  // An bai = hidden; bam lan nua de hien lai (published)
+  const toggleHidden = async (post) => {
+    const newStatus = post.status === "hidden" ? "published" : "hidden";
+    try {
+      const res = await updateAdminPost(post.id, { status: newStatus });
+      const updated = toRow(res.data);
+      setPosts((prev) =>
+        prev
+          .map((p) => (p.id === updated.id ? updated : p))
+          // dang loc theo tab thi bo bai khong con khop tab
+          .filter((p) => !TAB_TO_STATUS[tab] || p.status === TAB_TO_STATUS[tab])
+      );
+    } catch (err) {
+      alert(getErrorMessage(err));
+    }
   };
 
-  const deletePost = (id) => {
-    if (!window.confirm("Bạn chắc chắn muốn xóa bài viết này?")) return;
-    setPosts((prev) => prev.filter((p) => p.id !== id));
+  const deletePost = async (post) => {
+    if (!window.confirm(`Bạn chắc chắn muốn xóa "${post.title}"?`)) return;
+    try {
+      await deleteAdminPost(post.id);
+      setPosts((prev) => prev.filter((p) => p.id !== post.id));
+    } catch (err) {
+      alert(getErrorMessage(err));
+    }
   };
 
-  const viewPost = (id) => {
-    console.log("View post", id);
+  const viewPost = (post) => {
+    // TODO: chuyen toi trang chi tiet bai viet khi co route, vd navigate(`/posts/${post.id}`)
+    console.log("View post", post.id);
   };
 
   const columns = [
     { key: "title", label: "Title" },
-    { key: "author", label: "Author" },
+    { key: "author", label: "Author", render: (p) => p.author?.username || "—" },
     {
       key: "type",
       label: "Type",
-      render: (p) => <StatusBadge color={typeColor[p.type]}>{p.type}</StatusBadge>,
+      render: (p) => <StatusBadge color={typeColor[p.type]}>{capitalize(p.type)}</StatusBadge>,
     },
     {
       key: "status",
       label: "Status",
-      render: (p) => <StatusBadge color={statusColor[p.status]}>{p.status}</StatusBadge>,
+      render: (p) => <StatusBadge color={statusColor[p.status]}>{capitalize(p.status)}</StatusBadge>,
     },
-    { key: "date", label: "Date" },
+    { key: "createdAt", label: "Date", render: (p) => formatDate(p.createdAt) },
     {
       key: "actions",
       label: "Actions",
       render: (p) => (
         <div className="flex items-center gap-3">
-          <button type="button" title="Xem" onClick={() => viewPost(p.id)}
+          <button type="button" title="Xem" onClick={() => viewPost(p)}
             className="text-gray-500 hover:text-gray-800">
             <FiEye />
           </button>
-          <button type="button" title={p.status === "Archived" ? "Hiện lại" : "Ẩn"}
-            onClick={() => toggleHidden(p.id)}
+          <button type="button" title={p.status === "hidden" ? "Hiện lại" : "Ẩn"}
+            onClick={() => toggleHidden(p)}
             className="text-gray-500 hover:text-gray-800">
-            {p.status === "Archived" ? <FiEye /> : <FiEyeOff />}
+            {p.status === "hidden" ? <FiEye /> : <FiEyeOff />}
           </button>
-          <button type="button" title="Xóa" onClick={() => deletePost(p.id)}
+          <button type="button" title="Xóa" onClick={() => deletePost(p)}
             className="text-red-600 hover:text-red-700">
             <FiTrash2 />
           </button>
@@ -79,7 +125,19 @@ export default function PostManagement() {
         <FilterTabs options={TABS} value={tab} onChange={setTab} />
       </div>
 
-      <DataTable columns={columns} data={filtered} emptyMessage="Không có bài viết nào." />
+      {loading ? (
+        <p className="py-10 text-center text-sm text-gray-400">Đang tải...</p>
+      ) : error ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
+          <p>{error}</p>
+          <button type="button" onClick={fetchPosts}
+            className="mt-3 rounded-md border border-red-300 px-4 py-1.5 text-xs hover:bg-red-100">
+            Thử lại
+          </button>
+        </div>
+      ) : (
+        <DataTable columns={columns} data={posts} emptyMessage="Không có bài viết nào." />
+      )}
     </div>
   );
 }
