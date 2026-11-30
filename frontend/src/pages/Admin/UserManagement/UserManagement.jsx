@@ -10,6 +10,7 @@ import {
 } from "../../../services/adminService";
 import LoadingState from "../../../components/common/LoadingState";
 import ErrorState from "../../../components/common/ErrorState";
+
 const avatarColors = ["bg-[#a8523a]", "bg-[#2f4a3a]"];
 
 const capitalize = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
@@ -23,6 +24,8 @@ export default function UserManagement() {
   const [users, setUsers] = useState([]);
   const [keyword, setKeyword] = useState("");
   const [search, setSearch] = useState(""); // tu khoa da "chot" de goi API
+  const [roleFilter, setRoleFilter] = useState(""); // "" | "user" | "admin"
+  const [statusFilter, setStatusFilter] = useState(""); // "" | "active" | "suspended"
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -36,7 +39,11 @@ export default function UserManagement() {
     setLoading(true);
     setError("");
     try {
-      const res = await getAdminUsers(search ? { search } : {});
+      const params = {};
+      if (search) params.search = search;
+      if (roleFilter) params.role = roleFilter;
+      if (statusFilter) params.status = statusFilter;
+      const res = await getAdminUsers(params);
       setUsers(res.data.map(toRow));
     } catch (err) {
       setError(getErrorMessage(err));
@@ -44,7 +51,7 @@ export default function UserManagement() {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, roleFilter, statusFilter]);
 
   useEffect(() => {
     fetchUsers();
@@ -58,6 +65,24 @@ export default function UserManagement() {
       const res = await updateAdminUser(user.id, { status: newStatus });
       setUsers((prev) =>
         prev.map((u) => (u.id === user.id ? { ...u, status: res.data.status } : u))
+      );
+    } catch (err) {
+      alert(getErrorMessage(err));
+    }
+  };
+
+  // Doi vai tro user <-> admin
+  const changeRole = async (user, newRole) => {
+    if (newRole === user.role) return;
+    const label = newRole === "admin" ? "cấp quyền ADMIN cho" : "bỏ quyền admin của";
+    if (!window.confirm(`Bạn muốn ${label} "${user.username}"?`)) return;
+    try {
+      const res = await updateAdminUser(user.id, { role: newRole });
+      setUsers((prev) =>
+        prev
+          .map((u) => (u.id === user.id ? { ...u, role: res.data.role } : u))
+          // dang loc theo role thi bo user khong con khop
+          .filter((u) => !roleFilter || u.role === roleFilter)
       );
     } catch (err) {
       alert(getErrorMessage(err));
@@ -83,7 +108,7 @@ export default function UserManagement() {
     {
       key: "username",
       label: "User",
-      render: (u, i) => (
+      render: (u) => (
         <div className="flex items-center gap-3">
           {u.avatar ? (
             <img src={u.avatar} alt={u.username} className="h-7 w-7 rounded-full object-cover" />
@@ -97,15 +122,26 @@ export default function UserManagement() {
             </div>
           )}
           <span className="font-medium">{u.username}</span>
-          {u.role === "admin" && (
-            <span className="rounded bg-gray-800 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-              ADMIN
-            </span>
-          )}
         </div>
       ),
     },
     { key: "email", label: "Email" },
+    {
+      key: "role",
+      label: "Role",
+      render: (u) => (
+        <select
+          value={u.role}
+          onChange={(e) => changeRole(u, e.target.value)}
+          className={`rounded-md border px-2 py-1 text-xs outline-none focus:border-gray-400 ${
+            u.role === "admin" ? "border-gray-800 bg-gray-800 font-semibold text-white" : "bg-white"
+          }`}
+        >
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+      ),
+    },
     { key: "postsCount", label: "Posts" },
     {
       key: "status",
@@ -145,21 +181,41 @@ export default function UserManagement() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">User Management</h1>
-        <div className="relative w-64">
-          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
-          <input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Search users..."
-            className="w-full rounded-lg border bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-gray-400"
-          />
+        <div className="flex items-center gap-2">
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:border-gray-400"
+          >
+            <option value="">All roles</option>
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:border-gray-400"
+          >
+            <option value="">All status</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+          </select>
+          <div className="relative w-64">
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
+            <input
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Search users..."
+              className="w-full rounded-lg border bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-gray-400"
+            />
+          </div>
         </div>
       </div>
 
-            {loading ? (
+      {loading ? (
         <LoadingState />
       ) : error ? (
-        <ErrorState message={error} onRetry={fetchPosts} />
+        <ErrorState message={error} onRetry={fetchUsers} />
       ) : (
         <DataTable columns={columns} data={users} emptyMessage="Không tìm thấy người dùng" />
       )}

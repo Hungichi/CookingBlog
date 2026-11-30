@@ -46,6 +46,10 @@ export const deleteAdminComment = (id) =>
 export const getAdminDashboard = () =>
   api.get('/admin/dashboard').then((res) => res.data);
 
+// ===== Categories (API cong khai, dung cho bo loc) =====
+export const getCategories = () =>
+  api.get('/categories').then((res) => res.data);
+
 // Lay thong bao loi de hien thi cho nguoi dung
 export const getErrorMessage = (err) => {
   const status = err?.response?.status;
