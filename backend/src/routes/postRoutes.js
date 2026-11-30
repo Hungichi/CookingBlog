@@ -1,10 +1,21 @@
 const express = require('express');
-const { list, featured, getPostById } = require('../controllers/postController');
+const {
+  list,
+  featured,
+  getPostById,
+  createPost,
+  updatePost,
+  deletePost,
+} = require('../controllers/postController');
+const { protect } = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
 router.get('/', list);
+router.post('/', protect, createPost);
 router.get('/featured', featured);
 router.get('/:id', getPostById);
+router.put('/:id', protect, updatePost);
+router.delete('/:id', protect, deletePost);
 
 module.exports = router;
