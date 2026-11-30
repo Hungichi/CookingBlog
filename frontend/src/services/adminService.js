@@ -42,6 +42,10 @@ export const approveAdminComment = (id) =>
 export const deleteAdminComment = (id) =>
   api.delete(`/admin/comments/${id}`).then((res) => res.data);
 
+// ===== Dashboard =====
+export const getAdminDashboard = () =>
+  api.get('/admin/dashboard').then((res) => res.data);
+
 // Lay thong bao loi de hien thi cho nguoi dung
 export const getErrorMessage = (err) => {
   const status = err?.response?.status;
