@@ -111,3 +111,44 @@ describe('Follow / Unfollow', () => {
     assert.equal(res.body.data.followersCount, 0);
   });
 });
+
+describe('Route :id theo contract (chỉ chủ tài khoản)', () => {
+  it('PUT /users/:id sửa chính mình trả 200', async () => {
+    const a = await createUser('alice');
+    const res = await request(app).put(`/api/users/${a.id}`).set(auth(a.token)).send({ bio: 'xin chào' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.bio, 'xin chào');
+  });
+
+  it('PUT /users/:id của người khác trả 403, dữ liệu không đổi', async () => {
+    const a = await createUser('alice');
+    const b = await createUser('bob');
+    const res = await request(app).put(`/api/users/${b.id}`).set(auth(a.token)).send({ bio: 'hack' });
+    assert.equal(res.status, 403);
+    const pub = await request(app).get(`/api/users/${b.id}`);
+    assert.notEqual(pub.body.data.bio, 'hack');
+  });
+
+  it('PUT /users/:id không token trả 401', async () => {
+    const a = await createUser('alice');
+    const res = await request(app).put(`/api/users/${a.id}`).send({ bio: 'x' });
+    assert.equal(res.status, 401);
+  });
+
+  it('DELETE /users/:id của người khác trả 403, tài khoản vẫn còn', async () => {
+    const a = await createUser('alice');
+    const b = await createUser('bob');
+    const res = await request(app).delete(`/api/users/${b.id}`).set(auth(a.token)).send({ password: '123456' });
+    assert.equal(res.status, 403);
+    const pub = await request(app).get(`/api/users/${b.id}`);
+    assert.equal(pub.status, 200);
+  });
+
+  it('DELETE /users/:id chính mình trả 200, sau đó token cũ trả 401', async () => {
+    const a = await createUser('alice');
+    const res = await request(app).delete(`/api/users/${a.id}`).set(auth(a.token)).send({ password: '123456' });
+    assert.equal(res.status, 200);
+    const me = await request(app).get('/api/users/me').set(auth(a.token));
+    assert.equal(me.status, 401);
+  });
+});  
