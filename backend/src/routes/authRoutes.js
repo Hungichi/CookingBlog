@@ -11,6 +11,7 @@ const router = express.Router();
 const registerLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
+  skip: () => process.env.NODE_ENV === 'test', 
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -22,6 +23,7 @@ const registerLimiter = rateLimit({
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  skip: () => process.env.NODE_ENV === 'test',
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -33,6 +35,7 @@ const loginLimiter = rateLimit({
 const forgotLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
+  skip: () => process.env.NODE_ENV === 'test',  
   standardHeaders: true,
   legacyHeaders: false,
   message: {
