@@ -23,6 +23,11 @@ export function AuthProvider({ children }) {
     return u;
   };
 
+  const register = async (data) => {
+    await api.post('/auth/register', data);
+    return login(data.email, data.password); // tự đăng nhập luôn
+  };
+
   const logout = async () => {
     try {
       await api.post('/auth/logout'); // BE hủy token, cần header Bearer
@@ -35,7 +40,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, login, logout, isLoggedIn: !!user }}>
+    <AuthContext.Provider value={{ user, setUser, login, register, logout, isLoggedIn: !!user }}>
       {children}
     </AuthContext.Provider>
   );

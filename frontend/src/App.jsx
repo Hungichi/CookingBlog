@@ -5,6 +5,7 @@ import ExplorePage from './pages/Explore/ExplorePage';
 import CategoriesPage from './pages/Categories/CategoriesPage';
 import AdminRoutes from './pages/Admin/AdminRoutes';
 import LoginPage from './pages/Auth/LoginPage';
+import RegisterPage from './pages/Auth/RegisterPage';
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
       </Route>
 
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
       <Route path="/admin/*" element={<AdminRoutes />} />
     </Routes>
   );
