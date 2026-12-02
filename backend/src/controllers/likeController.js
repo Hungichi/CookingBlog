@@ -1,5 +1,6 @@
 const Like = require('../models/Like');
 const Post = require('../models/Post');
+const Notification = require('../models/Notification');
 
 exports.toggle = async (req, res, next) => {
   try {
@@ -21,6 +22,16 @@ exports.toggle = async (req, res, next) => {
 
     await Like.create({ user: userId, post: postId });
     await Post.findByIdAndUpdate(postId, { $inc: { likesCount: 1 } });
+
+    if (post.author.toString() !== userId.toString()) {
+      await Notification.create({
+        recipient: post.author,
+        sender: userId,
+        type: 'post_liked',
+        post: postId,
+      });
+    }
+
     res.json({ success: true, liked: true, likesCount: post.likesCount + 1 });
   } catch (err) {
     next(err);

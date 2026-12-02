@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { FiMenu, FiX, FiSearch, FiBell, FiPlus } from 'react-icons/fi';
+import { FiMenu, FiX, FiSearch, FiBell, FiPlus, FiBookmark } from 'react-icons/fi';
 
 const navLinks = [
   { to: '/', label: 'Home' },
@@ -45,12 +45,15 @@ export default function Navbar() {
 
           {/* Desktop actions */}
           <div className="hidden md:flex items-center gap-4">
-            <button className="text-gray-500 hover:text-primary transition-colors">
+            <Link to="/explore" className="text-gray-500 hover:text-primary transition-colors">
               <FiSearch size={20} />
-            </button>
-            <button className="text-gray-500 hover:text-primary transition-colors">
+            </Link>
+            <Link to="/saved" className="text-gray-500 hover:text-primary transition-colors">
+              <FiBookmark size={20} />
+            </Link>
+            <Link to="/notifications" className="text-gray-500 hover:text-primary transition-colors">
               <FiBell size={20} />
-            </button>
+            </Link>
             <Link
               to="/create"
               className="flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"

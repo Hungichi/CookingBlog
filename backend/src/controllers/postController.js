@@ -46,6 +46,24 @@ exports.list = async (req, res, next) => {
   }
 };
 
+exports.getById = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.id)
+      .populate('author', 'username avatar bio followers')
+      .populate('category', 'name');
+
+    if (!post || post.status !== 'published') {
+      return res.status(404).json({ success: false, message: 'Bài viết không tồn tại' });
+    }
+
+    await Post.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } });
+
+    res.json({ success: true, data: post });
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.featured = async (req, res, next) => {
   try {
     const posts = await Post.find({ status: 'published', featured: true })

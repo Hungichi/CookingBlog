@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+const Notification = require('../models/Notification');
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
 const BIO_MAX = 200;
@@ -193,6 +194,13 @@ const followUser = async (req, res, next) => {
     ]);
 
     const updatedTarget = await User.findById(target._id);
+
+    await Notification.create({
+      recipient: target._id,
+      sender: req.user._id,
+      type: 'new_follower',
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Đã theo dõi',
