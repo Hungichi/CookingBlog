@@ -4,6 +4,7 @@ import HomePage from './pages/Home/HomePage';
 import ExplorePage from './pages/Explore/ExplorePage';
 import CategoriesPage from './pages/Categories/CategoriesPage';
 import AdminRoutes from './pages/Admin/AdminRoutes';
+import LoginPage from './pages/Auth/LoginPage';
 
 function App() {
   return (
@@ -15,6 +16,7 @@ function App() {
         <Route path="/categories/:id" element={<CategoriesPage />} />
       </Route>
 
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/admin/*" element={<AdminRoutes />} />
     </Routes>
   );
