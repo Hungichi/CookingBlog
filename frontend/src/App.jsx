@@ -7,6 +7,8 @@ import PostDetail from './pages/PostDetail/PostDetail';
 import SavedPosts from './pages/SavedPosts/SavedPosts';
 import Notifications from './pages/Notifications/Notifications';
 import AdminRoutes from './pages/Admin/AdminRoutes';
+import LoginPage from './pages/Auth/LoginPage';
+import RegisterPage from './pages/Auth/RegisterPage';
 
 function App() {
   return (
@@ -21,6 +23,8 @@ function App() {
         <Route path="/notifications" element={<Notifications />} />
       </Route>
 
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
       <Route path="/admin/*" element={<AdminRoutes />} />
     </Routes>
   );
