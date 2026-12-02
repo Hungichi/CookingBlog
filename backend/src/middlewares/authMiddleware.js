@@ -34,4 +34,11 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { protect };
+const onlySelf = (req, res, next) => {
+  if (req.user._id.toString() !== req.params.id) {
+    return res.status(403).json({ success: false, message: 'Bạn không có quyền thực hiện thao tác này' });
+  }
+  return next();
+};
+
+module.exports = { protect, onlySelf };
