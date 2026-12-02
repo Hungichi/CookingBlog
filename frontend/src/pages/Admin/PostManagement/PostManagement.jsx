@@ -7,8 +7,11 @@ import {
   getAdminPosts,
   updateAdminPost,
   deleteAdminPost,
+  getCategories,
   getErrorMessage,
 } from "../../../services/adminService";
+import LoadingState from "../../../components/common/LoadingState";
+import ErrorState from "../../../components/common/ErrorState";
 
 // Ten tab hien thi -> gia tri status ma backend dung
 const TABS = ["All", "Published", "Draft", "Hidden"];
@@ -27,6 +30,8 @@ const toRow = (p) => ({ ...p, id: p._id });
 export default function PostManagement() {
   const [posts, setPosts] = useState([]);
   const [tab, setTab] = useState("All");
+  const [categories, setCategories] = useState([]);
+  const [category, setCategory] = useState(""); // "" = tat ca danh muc
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -34,7 +39,9 @@ export default function PostManagement() {
     setLoading(true);
     setError("");
     try {
-      const params = TAB_TO_STATUS[tab] ? { status: TAB_TO_STATUS[tab] } : {};
+      const params = {};
+      if (TAB_TO_STATUS[tab]) params.status = TAB_TO_STATUS[tab];
+      if (category) params.category = category;
       const res = await getAdminPosts(params);
       setPosts(res.data.map(toRow));
     } catch (err) {
@@ -43,11 +50,18 @@ export default function PostManagement() {
     } finally {
       setLoading(false);
     }
-  }, [tab]);
+  }, [tab, category]);
 
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
+
+  // Lay danh sach danh muc 1 lan de lam bo loc
+  useEffect(() => {
+    getCategories()
+      .then((res) => setCategories(res.data || []))
+      .catch(() => setCategories([]));
+  }, []);
 
   // An bai = hidden; bam lan nua de hien lai (published)
   const toggleHidden = async (post) => {
@@ -84,6 +98,7 @@ export default function PostManagement() {
   const columns = [
     { key: "title", label: "Title" },
     { key: "author", label: "Author", render: (p) => p.author?.username || "—" },
+    { key: "category", label: "Category", render: (p) => p.category?.name || "—" },
     {
       key: "type",
       label: "Type",
@@ -122,19 +137,27 @@ export default function PostManagement() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Post Management</h1>
-        <FilterTabs options={TABS} value={tab} onChange={setTab} />
+        <div className="flex items-center gap-3">
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="rounded-full border bg-white px-3 py-1.5 text-xs text-gray-600 outline-none focus:border-gray-400"
+          >
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c._id} value={c._id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <FilterTabs options={TABS} value={tab} onChange={setTab} />
+        </div>
       </div>
 
       {loading ? (
-        <p className="py-10 text-center text-sm text-gray-400">Đang tải...</p>
+        <LoadingState />
       ) : error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
-          <p>{error}</p>
-          <button type="button" onClick={fetchPosts}
-            className="mt-3 rounded-md border border-red-300 px-4 py-1.5 text-xs hover:bg-red-100">
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={error} onRetry={fetchPosts} />
       ) : (
         <DataTable columns={columns} data={posts} emptyMessage="Không có bài viết nào." />
       )}
