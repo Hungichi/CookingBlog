@@ -1,55 +1,102 @@
 import { Link } from 'react-router-dom';
-import { FiClock, FiStar, FiBookmark } from 'react-icons/fi';
+import { FiClock, FiUsers, FiBarChart2, FiStar, FiBookmark } from 'react-icons/fi';
+import PostAuthor from './PostAuthor';
+import FoodStoryCard from './FoodStoryCard';
+import {
+  DIFFICULTY_LABELS,
+  formatDuration,
+  formatRating,
+  getPostLink,
+  getTotalTime,
+} from '../../utils/post';
+
+const COVER_PLACEHOLDER = 'https://placehold.co/680x400/F0EBE3/B85C38?text=Recipe';
+
+function MetaItem({ icon: Icon, children }) {
+  return (
+    <span className="flex items-center gap-1 shrink-0">
+      <Icon size={14} />
+      {children}
+    </span>
+  );
+}
+
+function RatingStars({ value }) {
+  const filled = Math.floor(value);
+  return (
+    <div className="flex gap-0.5">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <FiStar
+          key={i}
+          size={14}
+          className={i <= filled ? 'text-[#E8A838]' : 'text-[#D4CFC8]'}
+          fill={i <= filled ? 'currentColor' : 'none'}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function RecipeCard({ recipe }) {
+  if (recipe.type === 'story') return <FoodStoryCard story={recipe} />;
+
+  const time = formatDuration(getTotalTime(recipe));
+  const difficulty = DIFFICULTY_LABELS[recipe.difficulty];
+  const rating = formatRating(recipe);
+  const categoryName = recipe.category?.name;
+
   return (
     <Link
-      to={`/recipe/${recipe._id || recipe.id}`}
-      className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+      to={getPostLink(recipe)}
+      className="group font-['DM_Sans',sans-serif] bg-white rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow flex flex-col"
     >
-      <div className="relative aspect-[4/3] overflow-hidden">
+      <div className="relative h-[200px] overflow-hidden">
         <img
-          src={recipe.coverImage || 'https://placehold.co/400x300/F0EBE3/B85C38?text=Recipe'}
+          src={recipe.coverImage || COVER_PLACEHOLDER}
           alt={recipe.title}
+          loading="lazy"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
+        {categoryName && (
+          <span className="absolute top-3 left-3 bg-white text-[#A94F36] text-xs font-medium px-3 py-1 rounded-full">
+            {categoryName}
+          </span>
+        )}
         <button
-          className="absolute top-3 right-3 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full flex items-center justify-center text-gray-600 hover:text-primary transition-colors"
+          type="button"
+          aria-label="Save recipe"
+          className="absolute top-3 right-3 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center text-[#252525] hover:text-[#A94F36] transition-colors"
           onClick={(e) => e.preventDefault()}
         >
           <FiBookmark size={16} />
         </button>
       </div>
 
-      <div className="p-4">
-        <h3 className="font-semibold text-sm text-gray-900 line-clamp-1 group-hover:text-primary transition-colors">
+      <div className="p-4 flex flex-col gap-2.5 flex-1">
+        <h3 className="font-heading font-bold text-lg leading-snug text-[#252525] line-clamp-2 group-hover:text-[#A94F36] transition-colors">
           {recipe.title}
         </h3>
-        <p className="text-xs text-gray-500 mt-1 line-clamp-2">
-          {recipe.description}
-        </p>
 
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-cream-dark">
-          <div className="flex items-center gap-1 text-xs text-gray-500">
-            <FiClock size={12} />
-            <span>{recipe.cookTime || 30} min</span>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-amber-500">
-            <FiStar size={12} fill="currentColor" />
-            <span>{recipe.rating || '4.5'}</span>
-          </div>
-        </div>
-
-        {recipe.author && (
-          <div className="flex items-center gap-2 mt-3">
-            <img
-              src={recipe.author.avatar || 'https://placehold.co/24x24/F0EBE3/B85C38?text=U'}
-              alt={recipe.author.username}
-              className="w-6 h-6 rounded-full object-cover"
-            />
-            <span className="text-xs text-gray-500">{recipe.author.username}</span>
+        {(time || recipe.servings || difficulty) && (
+          <div className="flex items-center gap-4 text-xs text-[#9B9490]">
+            {time && <MetaItem icon={FiClock}>{time}</MetaItem>}
+            {recipe.servings > 0 && (
+              <MetaItem icon={FiUsers}>
+                {recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}
+              </MetaItem>
+            )}
+            {difficulty && <MetaItem icon={FiBarChart2}>{difficulty}</MetaItem>}
           </div>
         )}
+
+        <div className="flex items-center gap-2 text-xs text-[#9B9490]">
+          <RatingStars value={Number(recipe.ratingAvg) || 0} />
+          <span>{rating ? `${rating} (${recipe.ratingCount})` : 'No ratings yet'}</span>
+        </div>
+
+        <div className="mt-auto">
+          <PostAuthor author={recipe.author} avatarClassName="bg-[#344B3B]" />
+        </div>
       </div>
     </Link>
   );
