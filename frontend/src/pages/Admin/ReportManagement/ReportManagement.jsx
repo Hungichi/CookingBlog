@@ -8,6 +8,8 @@ import {
   updateAdminReport,
   getErrorMessage,
 } from "../../../services/adminService";
+import LoadingState from "../../../components/common/LoadingState";
+import ErrorState from "../../../components/common/ErrorState";
 
 // Ten tab hien thi -> gia tri status ma backend dung
 const TABS = ["All", "Pending", "Resolved", "Dismissed"];
@@ -46,13 +48,18 @@ export default function ReportManagement() {
     fetchReports();
   }, [fetchReports]);
 
-  // Xu ly bao cao: resolved hoac dismissed
+  // Xu ly bao cao: resolved hoac dismissed, kem ghi chu cua admin (khong bat buoc)
   const updateStatus = async (report, status) => {
+    const label = status === "resolved" ? "XỬ LÝ" : "BỎ QUA";
+    const note = window.prompt(`${label} báo cáo này.\nGhi chú cho admin khác (có thể để trống):`, "");
+    if (note === null) return; // bam Cancel thi khong lam gi
     try {
-      const res = await updateAdminReport(report.id, { status });
+      const res = await updateAdminReport(report.id, { status, adminNote: note.trim() });
       setReports((prev) =>
         prev
-          .map((r) => (r.id === report.id ? { ...r, status: res.data.status } : r))
+          .map((r) =>
+            r.id === report.id ? { ...r, status: res.data.status, adminNote: res.data.adminNote } : r
+          )
           // dang loc theo tab thi bo bao cao khong con khop tab
           .filter((r) => !TAB_TO_STATUS[tab] || r.status === TAB_TO_STATUS[tab])
       );
@@ -61,9 +68,19 @@ export default function ReportManagement() {
     }
   };
 
+  // Xem chi tiet bao cao
   const viewReport = (report) => {
-    // TODO: mo chi tiet report (modal hoac trang rieng)
-    console.log("View report", report.id);
+    alert(
+      [
+        `Loại nội dung: ${report.targetType}`,
+        `ID nội dung: ${report.targetId}`,
+        `Người báo cáo: ${report.reporter?.username || "—"}`,
+        `Lý do: ${report.reason}`,
+        `Trạng thái: ${capitalize(report.status)}`,
+        `Ghi chú admin: ${report.adminNote || "—"}`,
+        `Ngày gửi: ${formatDate(report.createdAt)}`,
+      ].join("\n")
+    );
   };
 
   const columns = [
@@ -78,6 +95,18 @@ export default function ReportManagement() {
       key: "status",
       label: "Status",
       render: (r) => <StatusBadge color={statusColor[r.status]}>{capitalize(r.status)}</StatusBadge>,
+    },
+    {
+      key: "adminNote",
+      label: "Admin Note",
+      render: (r) =>
+        r.adminNote ? (
+          <span className="block max-w-[200px] truncate text-gray-600" title={r.adminNote}>
+            {r.adminNote}
+          </span>
+        ) : (
+          <span className="text-gray-300">—</span>
+        ),
     },
     { key: "createdAt", label: "Date", render: (r) => formatDate(r.createdAt) },
     {
@@ -116,15 +145,9 @@ export default function ReportManagement() {
       </div>
 
       {loading ? (
-        <p className="py-10 text-center text-sm text-gray-400">Đang tải...</p>
+        <LoadingState />
       ) : error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
-          <p>{error}</p>
-          <button type="button" onClick={fetchReports}
-            className="mt-3 rounded-md border border-red-300 px-4 py-1.5 text-xs hover:bg-red-100">
-            Thử lại
-          </button>
-        </div>
+        <ErrorState message={error} onRetry={fetchReports} />
       ) : (
         <DataTable columns={columns} data={reports} emptyMessage="Không có báo cáo nào." />
       )}

@@ -90,11 +90,12 @@ exports.getDashboard = async (req, res, next) => {
 
 exports.listPosts = async (req, res, next) => {
   try {
-    const { status, type, search, page = 1, limit = 20 } = req.query;
+    const { status, type, category, search, page = 1, limit = 20 } = req.query;
 
     const filter = {};
     if (status && POST_STATUSES.includes(status)) filter.status = status;
     if (type && POST_TYPES.includes(type)) filter.type = type;
+    if (category && isValidId(category)) filter.category = category;
     if (search) filter.title = { $regex: search.trim(), $options: 'i' };
 
     const pageNum = Math.max(parseInt(page) || 1, 1);
@@ -105,8 +106,9 @@ exports.listPosts = async (req, res, next) => {
         .sort({ createdAt: -1 })
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum)
-        .select('title type status featured author createdAt')
+        .select('title type status featured author category createdAt')
         .populate('author', 'username')
+        .populate('category', 'name')
         .lean(),
       Post.countDocuments(filter),
     ]);
@@ -144,8 +146,9 @@ exports.updatePost = async (req, res, next) => {
     }
 
     const post = await Post.findByIdAndUpdate(id, update, { returnDocument: 'after' })
-      .select('title type status featured author createdAt')
-      .populate('author', 'username');
+      .select('title type status featured author category createdAt')
+      .populate('author', 'username')
+      .populate('category', 'name');
     if (!post) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
     }
@@ -203,10 +206,11 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // GET /api/admin/users?search=kim&status=active&page=1&limit=20
 exports.listUsers = async (req, res, next) => {
   try {
-    const { search, status, page = 1, limit = 20 } = req.query;
+    const { search, status, role, page = 1, limit = 20 } = req.query;
 
     const filter = {};
     if (status && USER_STATUSES.includes(status)) filter.status = status;
+    if (role && USER_ROLES.includes(role)) filter.role = role;
     if (search && search.trim()) {
       const kw = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [{ username: kw }, { email: kw }];

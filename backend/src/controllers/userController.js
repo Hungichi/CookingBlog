@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+const Notification = require('../models/Notification');
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
 const BIO_MAX = 200;
@@ -23,6 +24,8 @@ const isValidUrl = (value) => {
 const formatPrivateProfile = (user) => ({
   id: user._id,
   username: user.username,
+  firstName: user.firstName,
+  lastName: user.lastName,
   email: user.email,
   role: user.role,  
   avatar: user.avatar,
@@ -37,6 +40,8 @@ const formatPrivateProfile = (user) => ({
 const formatPublicProfile = (user) => ({
   id: user._id,
   username: user.username,
+  firstName: user.firstName,
+  lastName: user.lastName,
   avatar: user.avatar,
   bio: user.bio,
   followersCount: user.followers.length,
@@ -100,6 +105,18 @@ const updateMyProfile = async (req, res, next) => {
         });
       }
       updates.username = username;
+    }
+
+    for (const field of ['firstName', 'lastName']) {
+      if (body[field] !== undefined) {
+        if (typeof body[field] !== 'string' || body[field].trim().length > 50) {
+          return res.status(400).json({
+            success: false,
+            message: 'Tên phải là chuỗi tối đa 50 ký tự',
+          });
+        }
+        updates[field] = body[field].trim();
+      }
     }
 
     if (body.bio !== undefined) {
@@ -193,6 +210,13 @@ const followUser = async (req, res, next) => {
     ]);
 
     const updatedTarget = await User.findById(target._id);
+
+    await Notification.create({
+      recipient: target._id,
+      sender: req.user._id,
+      type: 'new_follower',
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Đã theo dõi',

@@ -1,4 +1,36 @@
 const Post = require('../models/Post');
+require('../models/User');
+require('../models/Category');
+
+const AUTHOR_FIELDS = 'username avatar bio';
+const CATEGORY_FIELDS = 'name imageUrl';
+
+const PROTECTED_FIELDS = [
+  '_id',
+  'author',
+  'featured',
+  'views',
+  'likesCount',
+  'commentsCount',
+  'ratingAvg',
+  'ratingCount',
+  'createdAt',
+  'updatedAt',
+];
+
+function pickEditable(body = {}) {
+  const data = { ...body };
+  PROTECTED_FIELDS.forEach((field) => delete data[field]);
+  return data;
+}
+
+function canModify(user, post) {
+  return user.role === 'admin' || String(post.author) === String(user._id);
+}
+
+function notFoundResponse(res) {
+  return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
+}
 
 exports.list = async (req, res, next) => {
   try {
@@ -46,6 +78,24 @@ exports.list = async (req, res, next) => {
   }
 };
 
+exports.getById = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.id)
+      .populate('author', 'username avatar bio followers')
+      .populate('category', 'name');
+
+    if (!post || post.status !== 'published') {
+      return res.status(404).json({ success: false, message: 'Bài viết không tồn tại' });
+    }
+
+    await Post.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } });
+
+    res.json({ success: true, data: post });
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.featured = async (req, res, next) => {
   try {
     const posts = await Post.find({ status: 'published', featured: true })
@@ -55,6 +105,63 @@ exports.featured = async (req, res, next) => {
       .lean();
 
     res.json({ success: true, data: posts });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getPostById = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.id)
+      .populate('author', AUTHOR_FIELDS)
+      .populate('category', CATEGORY_FIELDS);
+
+    if (!post) return notFoundResponse(res);
+
+    res.json({ success: true, data: post });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.createPost = async (req, res, next) => {
+  try {
+    const post = await Post.create({ ...pickEditable(req.body), author: req.user._id });
+    res.status(201).json({ success: true, data: post });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.updatePost = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.id);
+    if (!post) return notFoundResponse(res);
+
+    if (!canModify(req.user, post)) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa bài viết này' });
+    }
+
+    post.set(pickEditable(req.body));
+    await post.save();
+
+    res.json({ success: true, data: post });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.deletePost = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.id);
+    if (!post) return notFoundResponse(res);
+
+    if (!canModify(req.user, post)) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền xoá bài viết này' });
+    }
+
+    await post.deleteOne();
+    res.json({ success: true, message: 'Đã xoá bài viết', data: { _id: post._id } });
   } catch (err) {
     next(err);
   }

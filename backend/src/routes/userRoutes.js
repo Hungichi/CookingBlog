@@ -1,5 +1,5 @@
 const express = require('express');
-const { protect } = require('../middlewares/authMiddleware');
+const { protect, onlySelf } = require('../middlewares/authMiddleware');
 const {
   getMyProfile,
   getUserProfile,
@@ -15,9 +15,13 @@ const router = express.Router();
 // '/me' phai dat truoc '/:id/ khong bi hieu la mot id
 router.get('/me', protect, getMyProfile);
 router.put('/me', protect, updateMyProfile);
+router.delete('/me', protect, deleteMyAccount);
+
+// Cac route /:id
 router.get('/:id', getUserProfile);
+router.put('/:id', protect, onlySelf, updateMyProfile);
+router.delete('/:id', protect, onlySelf, deleteMyAccount);
 router.post('/:id/follow', protect, followUser);
 router.delete('/:id/follow', protect, unfollowUser);
-router.delete('/me', protect, deleteMyAccount);
 
 module.exports = router;

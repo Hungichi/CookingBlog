@@ -7,9 +7,18 @@ const sendEmail = require('../utils/sendEmail');
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
 
+const NAME_MAX = 50;
+//tra ve chuỗi đã trim, nếu không gửi null
+const cleanName = (v) => {
+  if (v === undefined) return '';
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  return s.length > NAME_MAX ? null : s;
+};
+
 const register = async (req, res, next) => {
   try {
-    const { username, email, password } = req.body || {};
+    const { username, email, password, firstName, lastName } = req.body || {};
 
     // phai la chuoi, chan cac kieu gui object tan cong nosql inject
     if (
@@ -20,6 +29,15 @@ const register = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Vui lòng nhập đủ username, email và password',
+      });
+    }
+
+    const cleanFirst = cleanName(firstName);
+    const cleanLast = cleanName(lastName);
+    if (cleanFirst === null || cleanLast === null) {
+      return res.status(400).json({
+        success: false,
+        message: `First name và last name phải là chuỗi tối đa ${NAME_MAX} ký tự`,
       });
     }
 
@@ -63,6 +81,8 @@ const register = async (req, res, next) => {
       username: cleanUsername,
       email: cleanEmail,
       password: hashedPassword,
+      firstName: cleanFirst,
+      lastName: cleanLast,
     });
 
     // respone
@@ -72,6 +92,8 @@ const register = async (req, res, next) => {
       data: {
         id: user._id,
         username: user.username,
+        firstName: user.firstName,
+        lastName: user.lastName,
         email: user.email,
         avatar: user.avatar,
         bio: user.bio,
@@ -133,6 +155,8 @@ const login = async (req, res, next) => {
         user: {
           id: user._id,
           username: user.username,
+          firstName: user.firstName,
+          lastName: user.lastName,
           email: user.email,
           role: user.role,
           avatar: user.avatar,

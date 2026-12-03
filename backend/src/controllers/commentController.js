@@ -1,5 +1,6 @@
 const Comment = require('../models/Comment');
 const Post = require('../models/Post');
+const Notification = require('../models/Notification');
 
 exports.create = async (req, res, next) => {
   try {
@@ -28,6 +29,27 @@ exports.create = async (req, res, next) => {
     await Post.findByIdAndUpdate(postId, { $inc: { commentsCount: 1 } });
 
     const populated = await comment.populate('author', 'username avatar');
+
+    if (parentId) {
+      const parentComment = await Comment.findById(parentId);
+      if (parentComment && parentComment.author.toString() !== req.user._id.toString()) {
+        await Notification.create({
+          recipient: parentComment.author,
+          sender: req.user._id,
+          type: 'comment_reply',
+          post: postId,
+          comment: comment._id,
+        });
+      }
+    } else if (post.author.toString() !== req.user._id.toString()) {
+      await Notification.create({
+        recipient: post.author,
+        sender: req.user._id,
+        type: 'post_commented',
+        post: postId,
+        comment: comment._id,
+      });
+    }
 
     res.status(201).json({ success: true, data: populated });
   } catch (err) {

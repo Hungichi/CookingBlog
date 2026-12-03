@@ -32,6 +32,24 @@ export const updateAdminUser = (id, body) =>
 export const deleteAdminUser = (id) =>
   api.delete(`/admin/users/${id}`).then((res) => res.data);
 
+// ===== Comments =====
+export const getAdminComments = (params = {}) =>
+  api.get('/admin/comments', { params }).then((res) => res.data);
+
+export const approveAdminComment = (id) =>
+  api.put(`/admin/comments/${id}/approve`).then((res) => res.data);
+
+export const deleteAdminComment = (id) =>
+  api.delete(`/admin/comments/${id}`).then((res) => res.data);
+
+// ===== Dashboard =====
+export const getAdminDashboard = () =>
+  api.get('/admin/dashboard').then((res) => res.data);
+
+// ===== Categories (API cong khai, dung cho bo loc) =====
+export const getCategories = () =>
+  api.get('/categories').then((res) => res.data);
+
 // Lay thong bao loi de hien thi cho nguoi dung
 export const getErrorMessage = (err) => {
   const status = err?.response?.status;
