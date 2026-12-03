@@ -31,10 +31,10 @@ export function formatRating(post) {
   return Number(post.ratingAvg || 0).toFixed(1);
 }
 
-export function formatPostDate(date) {
+export function formatPostDate(date, month = 'short') {
   if (!date) return '';
   return new Date(date).toLocaleDateString('en-US', {
-    month: 'short',
+    month,
     day: 'numeric',
     year: 'numeric',
   });
@@ -44,4 +44,19 @@ export function estimateReadingTime(text = '') {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   if (!words) return '';
   return `${Math.max(1, Math.round(words / 200))} min read`;
+}
+
+const IMAGE_BLOCK = /^!\[([^\]]*)\]\(((?:https?:\/\/|\/)[^\s)]+)\)$/;
+
+export function parseStoryContent(content = '') {
+  return content
+    .replace(/\r\n/g, '\n')
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => {
+      const image = block.match(IMAGE_BLOCK);
+      if (image) return { type: 'image', caption: image[1].trim(), src: image[2] };
+      return { type: 'paragraph', text: block };
+    });
 }
