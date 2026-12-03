@@ -6,6 +6,8 @@ import CategoriesPage from './pages/Categories/CategoriesPage';
 import AdminRoutes from './pages/Admin/AdminRoutes';
 import LoginPage from './pages/Auth/LoginPage';
 import RegisterPage from './pages/Auth/RegisterPage';
+import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/Auth/ResetPasswordPage';
 
 function App() {
   return (
@@ -19,6 +21,8 @@ function App() {
 
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/admin/*" element={<AdminRoutes />} />
     </Routes>
   );
