@@ -62,6 +62,24 @@ export function formatPostDate(date, month = 'short') {
   });
 }
 
+const RELATIVE_UNITS = [
+  ['year', 365 * 24 * 60],
+  ['month', 30 * 24 * 60],
+  ['week', 7 * 24 * 60],
+  ['day', 24 * 60],
+  ['hour', 60],
+  ['minute', 1],
+];
+
+export function formatRelativeTime(date, now = Date.now()) {
+  if (!date) return '';
+  const minutes = Math.floor((now - new Date(date).getTime()) / 60000);
+  if (minutes < 1) return 'just now';
+  const [unit, size] = RELATIVE_UNITS.find(([, length]) => minutes >= length);
+  const count = Math.floor(minutes / size);
+  return `${count} ${unit}${count > 1 ? 's' : ''} ago`;
+}
+
 export function estimateReadingTime(text = '') {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   if (!words) return '';

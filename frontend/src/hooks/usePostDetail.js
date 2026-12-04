@@ -94,6 +94,7 @@ export default function usePostDetail(id) {
     post,
     status,
     retry: () => setReloadKey((k) => k + 1),
+    requireLogin,
     liked,
     likesCount,
     saved,

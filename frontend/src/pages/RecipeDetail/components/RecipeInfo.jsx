@@ -1,9 +1,9 @@
-import { LuTimer, LuFlame, LuUsers, LuSignal, LuHeart, LuBookmark, LuShare2, LuStar } from 'react-icons/lu';
+import { LuTimer, LuFlame, LuUsers, LuSignal, LuHeart, LuBookmark, LuShare2 } from 'react-icons/lu';
+import RatingStars from './RatingStars';
 import {
   DIFFICULTY_LABELS,
   formatDuration,
   formatPostDate,
-  formatRating,
   formatShortDuration,
 } from '../../../utils/post';
 
@@ -42,11 +42,9 @@ function ActionButton({ icon: Icon, active, onClick, children, label }) {
   );
 }
 
-export default function RecipeInfo({ post, liked, likesCount, saved, shareLabel, onLike, onSave, onShare }) {
+export default function RecipeInfo({ post, rating, liked, likesCount, saved, shareLabel, onLike, onSave, onShare }) {
   const author = post.author || {};
   const authorName = author.username || 'Unknown';
-  const rating = formatRating(post);
-  const filledStars = Math.floor(Number(post.ratingAvg) || 0);
   const date = formatPostDate(post.createdAt);
 
   return (
@@ -82,27 +80,12 @@ export default function RecipeInfo({ post, liked, likesCount, saved, shareLabel,
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 lg:gap-4">
-        <div className="flex gap-0.5 lg:gap-[3px]">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <LuStar
-              key={i}
-              className={`w-4 h-4 lg:w-5 lg:h-5 ${i <= filledStars ? 'text-[#E8A838]' : 'text-[#D4CFC8]'}`}
-              fill={i <= filledStars ? 'currentColor' : 'none'}
-            />
-          ))}
-        </div>
-        {rating ? (
-          <>
-            <span className="text-sm lg:text-[15px] font-semibold lg:font-bold text-[#252525]">{rating}</span>
-            <span className="text-[13px] lg:text-sm text-[#9B9490]">
-              ({post.ratingCount} {post.ratingCount === 1 ? 'review' : 'reviews'})
-            </span>
-          </>
-        ) : (
-          <span className="text-[13px] lg:text-sm text-[#9B9490]">No ratings yet</span>
-        )}
-      </div>
+      <RatingStars
+        avg={rating ? rating.avg : post.ratingAvg}
+        count={rating ? rating.count : post.ratingCount}
+        mine={rating?.mine}
+        onRate={rating?.rate}
+      />
 
       <div className="grid grid-cols-4 gap-2 lg:gap-3">
         <MetaBox icon={LuTimer} label="Prep Time" shortLabel="Prep" value={formatDuration(post.prepTime) || '0 min'} shortValue={formatShortDuration(post.prepTime)} />
