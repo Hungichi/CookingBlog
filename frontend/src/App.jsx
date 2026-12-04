@@ -11,6 +11,7 @@ import LoginPage from './pages/Auth/LoginPage';
 import RegisterPage from './pages/Auth/RegisterPage';
 import AboutUsPage from './pages/AboutUs/AboutUsPage';
 import ContactUsPage from './pages/ContactUs/ContactUsPage';
+import ProfilePage from './pages/Profile/ProfilePage';
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/about" element={<AboutUsPage />} />
         <Route path="/contact" element={<ContactUsPage />} />
+        <Route path="/profile/:id" element={<ProfilePage />} />
       </Route>
 
       <Route path="/login" element={<LoginPage />} />
