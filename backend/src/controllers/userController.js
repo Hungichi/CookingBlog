@@ -76,9 +76,11 @@ const getUserProfile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
     }
 
+    const isFollowing = req.user ? user.followers.some((f) => f.equals(req.user._id)) : false;
+  
     return res.status(200).json({
       success: true,
-      data: formatPublicProfile(user),
+      data: { ...formatPublicProfile(user), isFollowing },
     });
   } catch (err) {
     return next(err);
