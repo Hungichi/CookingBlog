@@ -41,4 +41,18 @@ const onlySelf = (req, res, next) => {
   return next();
 };
 
-module.exports = { protect, onlySelf };
+const optionalAuth = async (req, res, next) => {
+  try {
+    const h = req.headers.authorization;
+    if (h && h.startsWith('Bearer ')) {
+      const decoded = jwt.verify(h.split(' ')[1], process.env.JWT_SECRET, { algorithms: ['HS256'] });
+      const user = await User.findById(decoded.id).select('+tokenVersion');
+      if (user && user.tokenVersion === decoded.tv && user.status !== 'suspended') req.user = user;
+    }
+  } catch {
+    // token sai hoặc hết hạn: coi như khách
+  }
+  return next();
+};
+
+module.exports = { protect, onlySelf, optionalAuth };
