@@ -5,6 +5,7 @@ import ExplorePage from './pages/Explore/ExplorePage';
 import CategoriesPage from './pages/Categories/CategoriesPage';
 import PostDetail from './pages/PostDetail/PostDetail';
 import FoodStoryDetailPage from './pages/FoodStoryDetail/FoodStoryDetailPage';
+import CreatePostPage from './pages/CreatePost/CreatePostPage';
 import SavedPosts from './pages/SavedPosts/SavedPosts';
 import Notifications from './pages/Notifications/Notifications';
 import AdminRoutes from './pages/Admin/AdminRoutes';
@@ -23,6 +24,7 @@ function App() {
         <Route path="/categories/:id" element={<CategoriesPage />} />
         <Route path="/recipe/:id" element={<PostDetail />} />
         <Route path="/story/:id" element={<FoodStoryDetailPage />} />
+        <Route path="/create" element={<CreatePostPage />} />
         <Route path="/saved" element={<SavedPosts />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/about" element={<AboutUsPage />} />

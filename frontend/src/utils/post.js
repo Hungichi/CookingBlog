@@ -26,6 +26,28 @@ export function formatDuration(minutes) {
   return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
 }
 
+export function formatShortDuration(minutes) {
+  if (!minutes || minutes <= 0) return '0m';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+}
+
+export function scaleQuantity(quantity, baseServings, servings) {
+  if (typeof quantity !== 'number') return null;
+  if (!baseServings || baseServings === servings) return quantity;
+  return (quantity * servings) / baseServings;
+}
+
+export function formatQuantity(quantity, unit = '') {
+  const cleanUnit = unit.trim();
+  if (quantity === null || quantity === undefined) return cleanUnit;
+  const value = Number.isInteger(quantity) ? quantity : Number(quantity.toFixed(2));
+  if (!cleanUnit) return String(value);
+  return cleanUnit.length <= 2 ? `${value}${cleanUnit}` : `${value} ${cleanUnit}`;
+}
+
 export function formatRating(post) {
   if (!post.ratingCount) return '';
   return Number(post.ratingAvg || 0).toFixed(1);
