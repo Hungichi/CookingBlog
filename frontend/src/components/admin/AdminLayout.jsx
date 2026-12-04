@@ -2,7 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { FiGrid, FiUsers, FiFileText, FiMessageSquare, FiFlag, FiLogOut } from "react-icons/fi";
 import { LuChefHat } from "react-icons/lu";
-import api from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 
 const menu = [
   { to: "/admin", label: "Dashboard", icon: FiGrid, end: true },
@@ -21,22 +21,16 @@ const linkClass = ({ isActive }) =>
 
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
 
-  // Dang xuat: bao backend vo hieu token (POST /api/auth/logout),
-  // xoa token tren trinh duyet roi ve trang chu
-  const handleLogout = async () => {
-    if (!window.confirm("Bạn muốn đăng xuất?")) return;
-    setLoggingOut(true);
-    try {
-      await api.post("/auth/logout");
-    } catch {
-      // Token het han / mat mang van cho dang xuat o phia trinh duyet
-    } finally {
-      localStorage.removeItem("token");
-      navigate("/", { replace: true });
-    }
-  };
+  // Dang xuat bang AuthContext: huy token o backend, xoa token + user, ve trang chu
+const handleLogout = async () => {
+  if (!window.confirm("Bạn muốn đăng xuất?")) return;
+  setLoggingOut(true);
+  await logout();
+  navigate("/", { replace: true });
+};
 
   return (
     <div className="flex min-h-screen bg-gray-100 font-body text-[#1a1a1a]">
