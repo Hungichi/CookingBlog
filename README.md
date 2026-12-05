@@ -1,38 +1,38 @@
 # The Daily Plate - Cooking Blog
 
-Nen tang blog am thuc cho phep nguoi dung chia se cong thuc nau an, cau chuyen am thuc, kham pha va tuong tac voi cong dong.
+A food blog platform that allows users to share recipes, food stories, explore dishes, and interact with the community.
 
-## Cau truc thu muc
+## Project Structure
 
 ```
 backend/src/
-  config/         # Cau hinh database, env
-  controllers/    # Xu ly logic API
+  config/         # Database & environment config
+  controllers/    # API logic handlers
   middlewares/    # Auth, error handling
-  models/         # Sequelize models (MySQL)
-  routes/         # Dinh nghia API routes
+  models/         # Mongoose models (MongoDB)
+  routes/         # API route definitions
   utils/          # Helper functions
 
 frontend/src/
-  assets/         # Hinh anh, fonts
+  assets/         # Images, fonts
   components/
     layout/       # Navbar, Footer, Mobile Nav
     common/       # Card, Button, Input, ...
   hooks/          # Custom React hooks
-  pages/          # Cac trang theo thiet ke
+  pages/          # Pages following the design
   services/       # API call functions
 ```
 
-## Phan cong nhom (4 thanh vien)
+## Team Assignment (4 Members)
 
-> Moi nguoi lam tron ven mot chuc nang: giao dien (UI) -> API -> CSDL.
-> Moi nguoi co toi thieu mot chuc nang day du Them - Sua - Xoa.
+> Each member is responsible for a complete feature: UI -> API -> Database.
+> Each member has at least one full CRUD feature (Create - Update - Delete).
 
 ---
 
-### Thanh vien 1 — Quan ly Bai viet (Post & Recipe Management)
+### Duong Thi Dieu Linh — Post & Recipe Management
 
-**CRUD chinh:** Bai viet / Cong thuc (Them, Sua, Xoa)
+**Main CRUD:** Posts / Recipes (Create, Update, Delete)
 
 | Desktop | Mobile |
 |---------|--------|
@@ -44,18 +44,18 @@ frontend/src/
 **Components:** Recipe Card, Food Story Card
 
 **API:**
-- `POST /api/posts` — Tao bai viet
-- `GET /api/posts/:id` — Xem chi tiet
-- `PUT /api/posts/:id` — Cap nhat bai viet
-- `DELETE /api/posts/:id` — Xoa bai viet
+- `POST /api/posts` — Create a post
+- `GET /api/posts/:id` — View post details
+- `PUT /api/posts/:id` — Update a post
+- `DELETE /api/posts/:id` — Delete a post
 
-**CSDL:** posts, post_images, recipes, ingredients, instructions, nutrition, tags, post_tags
+**Database:** posts, post_images, recipes, ingredients, instructions, nutrition, tags, post_tags
 
 ---
 
-### Thanh vien 2 — Tai khoan & Xac thuc (User & Authentication)
+### Dang Duc Viet — User & Authentication
 
-**CRUD chinh:** Tai khoan (Dang ky, Sua Profile, Xoa tai khoan)
+**Main CRUD:** User Accounts (Register, Update Profile, Delete Account)
 
 | Desktop | Mobile |
 |---------|--------|
@@ -67,22 +67,22 @@ frontend/src/
 **Components:** Creator Card
 
 **API:**
-- `POST /api/auth/register` — Dang ky
-- `POST /api/auth/login` — Dang nhap
-- `POST /api/auth/forgot-password` — Quen mat khau
-- `GET /api/users/:id` — Xem profile
-- `PUT /api/users/:id` — Cap nhat profile
-- `DELETE /api/users/:id` — Xoa tai khoan
-- `POST /api/users/:id/follow` — Follow
-- `DELETE /api/users/:id/follow` — Unfollow
+- `POST /api/auth/register` — Register
+- `POST /api/auth/login` — Login
+- `POST /api/auth/forgot-password` — Forgot password
+- `GET /api/users/:id` — View profile
+- `PUT /api/users/:id` — Update profile
+- `DELETE /api/users/:id` — Delete account
+- `POST /api/users/:id/follow` — Follow a user
+- `DELETE /api/users/:id/follow` — Unfollow a user
 
-**CSDL:** users, password_resets, sessions, follows
+**Database:** users, password_resets, sessions, follows
 
 ---
 
-### Thanh vien 3 — Kham pha & Tuong tac (Explore, Comments & Social)
+### Phan Lac Hung — Explore, Comments & Social
 
-**CRUD chinh:** Binh luan (Them, Sua, Xoa)
+**Main CRUD:** Comments (Create, Update, Delete)
 
 | Desktop | Mobile |
 |---------|--------|
@@ -95,22 +95,22 @@ frontend/src/
 **Components:** Category Card, Desktop Navbar, Footer, Mobile Bottom Nav, Mobile Header
 
 **API:**
-- `GET /api/posts` — Danh sach bai viet (home, explore, filter)
-- `GET /api/categories` — Danh sach danh muc
-- `POST/PUT/DELETE /api/comments` — CRUD binh luan
-- `POST/DELETE /api/posts/:id/like` — Like/unlike
-- `POST /api/posts/:id/rate` — Danh gia
-- `POST/DELETE /api/saved-posts` — Luu/bo luu
-- `POST/PUT/DELETE /api/collections` — CRUD bo suu tap
-- `GET /api/notifications` — Thong bao
+- `GET /api/posts` — List posts (home, explore, filter)
+- `GET /api/categories` — List categories
+- `POST/PUT/DELETE /api/comments` — Comment CRUD
+- `POST/DELETE /api/posts/:id/like` — Like / Unlike
+- `POST /api/posts/:id/rate` — Rate a post
+- `POST/DELETE /api/saved-posts` — Save / Unsave
+- `POST/PUT/DELETE /api/collections` — Collection CRUD
+- `GET /api/notifications` — Notifications
 
-**CSDL:** comments, likes, ratings, saved_posts, collections, categories, notifications
+**Database:** comments, likes, ratings, saved_posts, collections, categories, notifications
 
 ---
 
-### Thanh vien 4 — Quan tri he thong (Admin Panel)
+### Tran Bao Linh — Admin Panel
 
-**CRUD chinh:** Bao cao vi pham (Tao, Xu ly, Xoa) + Quan ly users/posts/comments
+**Main CRUD:** Reports (Create, Resolve, Delete) + Manage users/posts/comments
 
 | Desktop | Mobile |
 |---------|--------|
@@ -125,33 +125,33 @@ frontend/src/
 **Components:** Empty State, Loading State, Error State
 
 **API:**
-- `GET /api/admin/dashboard` — Tong quan
-- `GET/PUT/DELETE /api/admin/users` — Quan ly user
-- `GET/PUT/DELETE /api/admin/posts` — Quan ly bai viet
-- `GET/PUT/DELETE /api/admin/comments` — Kiem duyet binh luan
-- `POST/GET/PUT/DELETE /api/admin/reports` — Quan ly bao cao
-- `POST /api/contact` — Gui lien he
+- `GET /api/admin/dashboard` — Dashboard overview
+- `GET/PUT/DELETE /api/admin/users` — User management
+- `GET/PUT/DELETE /api/admin/posts` — Post management
+- `GET/PUT/DELETE /api/admin/comments` — Comment moderation
+- `POST/GET/PUT/DELETE /api/admin/reports` — Report management
+- `POST /api/contact` — Submit contact form
 
-**CSDL:** reports, contact_messages, admin_logs, site_content
+**Database:** reports, contact_messages, admin_logs, site_content
 
 ---
 
-## Tong hop
+## Summary
 
-| Thanh vien | Chuc nang | CRUD day du | Man hinh | Components |
-|------------|-----------|-------------|----------|------------|
-| TV1 | Quan ly Bai viet | Bai viet (Them/Sua/Xoa) | 8 | 2 |
-| TV2 | Tai khoan & Xac thuc | Tai khoan (DK/Sua/Xoa) | 8 | 1 |
-| TV3 | Kham pha & Tuong tac | Binh luan (Them/Sua/Xoa) | 10 | 5 |
-| TV4 | Quan tri he thong | Bao cao (Tao/XL/Xoa) | 9 | 3 |
+| Member | Feature | Full CRUD | Screens | Components |
+|--------|---------|-----------|---------|------------|
+| Duong Thi Dieu Linh | Post & Recipe Management | Posts (Create/Update/Delete) | 8 | 2 |
+| Dang Duc Viet | User & Authentication | Accounts (Register/Update/Delete) | 8 | 1 |
+| Phan Lac Hung | Explore, Comments & Social | Comments (Create/Update/Delete) | 10 | 5 |
+| Tran Bao Linh | Admin Panel | Reports (Create/Resolve/Delete) | 9 | 3 |
 
-## Quy uoc branch & commit
+## Branch & Commit Conventions
 
 ```
-feature/tv1-post-management
-feature/tv2-user-auth
-feature/tv3-explore-social
-feature/tv4-admin-panel
+feature/DieuLinh-post-management
+feature/DucViet-user-auth
+feature/LacHung-explore-social
+feature/BaoLinh-admin-panel
 ```
 
 ```
