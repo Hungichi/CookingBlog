@@ -1,4 +1,6 @@
 const Post = require('../models/Post');
+const mongoose = require('mongoose');
+
 require('../models/User');
 require('../models/Category');
 
@@ -34,10 +36,20 @@ function notFoundResponse(res) {
 
 exports.list = async (req, res, next) => {
   try {
-    const { type, sort, featured, limit = 12, page = 1, search, categoryId } = req.query;
+    //Thêm bộ lọc author
+    const { type, sort, featured, limit = 12, page = 1, search, categoryId, author } = req.query;
 
     const filter = { status: 'published' };
     if (type) filter.type = type;
+
+    //Kiem tra bộ lọc author
+    if (author) {
+      if (!mongoose.isValidObjectId(author)) {
+        return res.status(400).json({ success: false, message: 'ID tác giả không hợp lệ' });
+      }
+      filter.author = author;
+    }
+
     if (featured === 'true') filter.featured = true;
     if (categoryId) filter.category = categoryId;
     if (search) {
