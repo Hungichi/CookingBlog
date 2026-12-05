@@ -14,10 +14,11 @@ const TYPES = [
   { value: 'story', label: 'Food Story', icon: LuFileText },
 ];
 
-function TypeTabs({ value, onChange }) {
+function TypeTabs({ value, onChange, locked }) {
+  const types = locked ? TYPES.filter((type) => type.value === value) : TYPES;
   return (
-    <div role="tablist" aria-label="Post type" className="grid grid-cols-2 lg:flex px-4 lg:px-0">
-      {TYPES.map(({ value: type, label, icon: Icon }) => {
+    <div role="tablist" aria-label="Post type" className={`grid ${locked ? 'grid-cols-1' : 'grid-cols-2'} lg:flex px-4 lg:px-0`}>
+      {types.map(({ value: type, label, icon: Icon }) => {
         const active = value === type;
         return (
           <button
@@ -25,7 +26,7 @@ function TypeTabs({ value, onChange }) {
             type="button"
             role="tab"
             aria-selected={active}
-            onClick={() => onChange(type)}
+            onClick={() => !locked && onChange(type)}
             className={`flex items-center justify-center gap-1.5 lg:gap-2 py-2.5 lg:py-3.5 lg:px-7 rounded-t-[10px] lg:rounded-t-xl text-[13px] lg:text-sm transition-colors ${
               active
                 ? 'bg-[#A94F36] text-white font-semibold'
@@ -72,7 +73,15 @@ function ActionsCard({ type, submitting, onSubmit, onPreview }) {
   );
 }
 
-export default function PostForm({ initialForm, onSubmit, header }) {
+export default function PostForm({
+  initialForm,
+  onSubmit,
+  lockType = false,
+  header,
+  renderActions,
+  sidebarExtra,
+  footer,
+}) {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [categories, setCategories] = useState([]);
@@ -102,6 +111,12 @@ export default function PostForm({ initialForm, onSubmit, header }) {
     setErrors((prev) => (prev[field] || prev.form ? { ...prev, [field]: undefined, form: undefined } : prev));
     setDirty(true);
   }, []);
+
+  const reset = useCallback(() => {
+    setForm(initialForm);
+    setErrors({});
+    setDirty(false);
+  }, [initialForm]);
 
   const isStory = form.type === 'story';
   const noun = isStory ? 'story' : 'recipe';
@@ -147,7 +162,7 @@ export default function PostForm({ initialForm, onSubmit, header }) {
         <header className="px-4 lg:px-12 pt-5 pb-4 lg:pt-8 lg:pb-8 flex flex-col gap-1 lg:gap-2">{header}</header>
 
         <div className="lg:px-12">
-          <TypeTabs value={form.type} onChange={(type) => setField('type', type)} />
+          <TypeTabs value={form.type} onChange={(type) => setField('type', type)} locked={lockType} />
         </div>
 
         <form
@@ -259,14 +274,20 @@ export default function PostForm({ initialForm, onSubmit, header }) {
               </div>
             )}
             <div className="order-5 lg:order-none pt-2 lg:pt-0">
-              <ActionsCard
-                type={form.type}
-                submitting={submitting}
-                onSubmit={handleSubmit}
-                onPreview={() => setPreviewing(true)}
-              />
+              {renderActions ? (
+                renderActions({ type: form.type, submitting, dirty, submit: handleSubmit, reset })
+              ) : (
+                <ActionsCard
+                  type={form.type}
+                  submitting={submitting}
+                  onSubmit={handleSubmit}
+                  onPreview={() => setPreviewing(true)}
+                />
+              )}
             </div>
+            {sidebarExtra}
           </aside>
+          {footer && <div className="order-6 lg:hidden">{footer}</div>}
         </form>
       </div>
 
