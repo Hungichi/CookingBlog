@@ -152,3 +152,44 @@ describe('Route :id theo contract (chỉ chủ tài khoản)', () => {
     assert.equal(me.status, 401);
   });
 });  
+describe('isFollowing trong GET /users/:id', () => {
+  it('không token trả isFollowing = false', async () => {
+    const a = await createUser('alice');
+    const res = await request(app).get(`/api/users/${a.id}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.isFollowing, false);
+  });
+
+  it('chưa follow trả false, follow xong trả true, unfollow xong trả false', async () => {
+    const a = await createUser('alice');
+    const b = await createUser('bob');
+
+    const before = await request(app).get(`/api/users/${b.id}`).set(auth(a.token));
+    assert.equal(before.body.data.isFollowing, false);
+
+    await request(app).post(`/api/users/${b.id}/follow`).set(auth(a.token));
+    const after = await request(app).get(`/api/users/${b.id}`).set(auth(a.token));
+    assert.equal(after.body.data.isFollowing, true);
+    assert.equal(after.body.data.followersCount, 1);
+
+    await request(app).delete(`/api/users/${b.id}/follow`).set(auth(a.token));
+    const again = await request(app).get(`/api/users/${b.id}`).set(auth(a.token));
+    assert.equal(again.body.data.isFollowing, false);
+  });
+
+  it('người khác (chưa follow) thấy false dù A đã follow B', async () => {
+    const a = await createUser('alice');
+    const b = await createUser('bob');
+    const c = await createUser('carol');
+    await request(app).post(`/api/users/${b.id}/follow`).set(auth(a.token));
+    const res = await request(app).get(`/api/users/${b.id}`).set(auth(c.token));
+    assert.equal(res.body.data.isFollowing, false);
+  });
+
+  it('token sai vẫn xem được profile như khách (isFollowing = false)', async () => {
+    const a = await createUser('alice');
+    const res = await request(app).get(`/api/users/${a.id}`).set({ Authorization: 'Bearer abc.def.ghi' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.isFollowing, false);
+  });
+});

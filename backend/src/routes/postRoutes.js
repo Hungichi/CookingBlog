@@ -11,7 +11,7 @@ const { toggle, status } = require('../controllers/likeController');
 const { rate, getUserRating } = require('../controllers/ratingController');
 const { create, list: listComments, update, remove } = require('../controllers/commentController');
 const { toggle: toggleSave, status: saveStatus, list: listSaved } = require('../controllers/savedPostController');
-const { protect } = require('../middlewares/authMiddleware');
+const { protect, optionalAuth } = require('../middlewares/authMiddleware');
 const postErrorHandler = require('../middlewares/postErrorHandler');
 
 const router = express.Router();
@@ -20,7 +20,7 @@ router.get('/', list);
 router.post('/', protect, createPost);
 router.get('/featured', featured);
 router.get('/saved', protect, listSaved);
-router.get('/:id', getById);
+router.get('/:id', optionalAuth, getById);
 router.put('/:id', protect, updatePost);
 router.delete('/:id', protect, deletePost);
 

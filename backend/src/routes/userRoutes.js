@@ -1,5 +1,5 @@
 const express = require('express');
-const { protect, onlySelf } = require('../middlewares/authMiddleware');
+const { protect, onlySelf, optionalAuth } = require('../middlewares/authMiddleware');
 const {
   getMyProfile,
   getUserProfile,
@@ -21,7 +21,7 @@ router.delete('/me', protect, deleteMyAccount);
 router.get('/top-creators', getTopCreators);
 
 // Cac route /:id
-router.get('/:id', getUserProfile);
+router.get('/:id', optionalAuth, getUserProfile);
 router.put('/:id', protect, onlySelf, updateMyProfile);
 router.delete('/:id', protect, onlySelf, deleteMyAccount);
 router.post('/:id/follow', protect, followUser);
