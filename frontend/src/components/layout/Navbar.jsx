@@ -1,6 +1,10 @@
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { FiMenu, FiX, FiSearch, FiBell, FiPlus, FiBookmark } from 'react-icons/fi';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import {
+  FiMenu, FiX, FiSearch, FiBell, FiPlus, FiBookmark,
+  FiUser, FiEdit2, FiLogOut, FiGrid,
+} from 'react-icons/fi';
+import { useAuth } from '../../context/AuthContext';
 
 const navLinks = [
   { to: '/', label: 'Home' },
@@ -9,8 +13,50 @@ const navLinks = [
   { to: '/about', label: 'About Us' },
 ];
 
+function UserAvatar({ user, size = 'h-9 w-9' }) {
+  const initial = (user.firstName || user.username || '?').charAt(0).toUpperCase();
+  return user.avatar ? (
+    <img src={user.avatar} alt={user.username} className={`${size} rounded-full object-cover`} />
+  ) : (
+    <span
+      className={`${size} flex items-center justify-center rounded-full bg-cream-dark text-sm font-semibold text-primary`}
+    >
+      {initial}
+    </span>
+  );
+}
+
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const { user, isLoggedIn, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // Đóng menu avatar khi bấm ra ngoài hoặc nhấn Esc
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    setMobileOpen(false);
+    await logout();
+    navigate('/login');
+  };
+
+  const menuItemClass =
+    'flex w-full items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-cream hover:text-primary';
 
   return (
     <header className="bg-white sticky top-0 z-50 border-b border-cream-dark">
@@ -48,19 +94,78 @@ export default function Navbar() {
             <Link to="/explore" className="text-gray-500 hover:text-primary transition-colors">
               <FiSearch size={20} />
             </Link>
-            <Link to="/saved" className="text-gray-500 hover:text-primary transition-colors">
-              <FiBookmark size={20} />
-            </Link>
-            <Link to="/notifications" className="text-gray-500 hover:text-primary transition-colors">
-              <FiBell size={20} />
-            </Link>
-            <Link
-              to="/create"
-              className="flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-            >
-              <FiPlus size={16} />
-              Create Post
-            </Link>
+
+            {isLoggedIn ? (
+              <>
+                <Link to="/saved" className="text-gray-500 hover:text-primary transition-colors">
+                  <FiBookmark size={20} />
+                </Link>
+                <Link to="/notifications" className="text-gray-500 hover:text-primary transition-colors">
+                  <FiBell size={20} />
+                </Link>
+                <Link
+                  to="/create"
+                  className="flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+                >
+                  <FiPlus size={16} />
+                  Create Post
+                </Link>
+
+                {/* Avatar + menu */}
+                <div className="relative" ref={menuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setMenuOpen((o) => !o)}
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                    aria-label="Account menu"
+                    className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary"
+                  >
+                    <UserAvatar user={user} />
+                  </button>
+
+                  {menuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-cream-dark bg-white shadow-lg"
+                    >
+                      <div className="border-b border-cream-dark px-4 py-3">
+                        <p className="truncate text-sm font-semibold text-secondary">
+                          {[user.firstName, user.lastName].filter(Boolean).join(' ') || user.username}
+                        </p>
+                        <p className="truncate text-xs text-gray-500">{user.email}</p>
+                      </div>
+                      <Link to={`/profile/${user.id}`} onClick={() => setMenuOpen(false)} className={menuItemClass}>
+                        <FiUser size={16} /> My Profile
+                      </Link>
+                      <Link to="/profile/edit" onClick={() => setMenuOpen(false)} className={menuItemClass}>
+                        <FiEdit2 size={16} /> Edit Profile
+                      </Link>
+                      {user.role === 'admin' && (
+                        <Link to="/admin" onClick={() => setMenuOpen(false)} className={menuItemClass}>
+                          <FiGrid size={16} /> Admin Dashboard
+                        </Link>
+                      )}
+                      <button type="button" onClick={handleLogout} className={`${menuItemClass} border-t border-cream-dark`}>
+                        <FiLogOut size={16} /> Sign Out
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="text-sm font-medium text-primary hover:underline">
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="bg-primary hover:bg-primary-dark text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+                >
+                  Sign Up
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile toggle */}
@@ -90,14 +195,60 @@ export default function Navbar() {
               {link.label}
             </NavLink>
           ))}
-          <Link
-            to="/create"
-            onClick={() => setMobileOpen(false)}
-            className="mt-3 flex items-center justify-center gap-2 bg-primary text-white text-sm font-medium px-4 py-2 rounded-lg"
-          >
-            <FiPlus size={16} />
-            Create Post
-          </Link>
+
+          {isLoggedIn ? (
+            <>
+              <Link to="/saved" onClick={() => setMobileOpen(false)} className="block py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
+                Saved Posts
+              </Link>
+              <Link to="/notifications" onClick={() => setMobileOpen(false)} className="block py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
+                Notifications
+              </Link>
+              <Link to={`/profile/${user.id}`} onClick={() => setMobileOpen(false)} className="block py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
+                My Profile
+              </Link>
+              <Link to="/profile/edit" onClick={() => setMobileOpen(false)} className="block py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
+                Edit Profile
+              </Link>
+              {user.role === 'admin' && (
+                <Link to="/admin" onClick={() => setMobileOpen(false)} className="block py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
+                  Admin Dashboard
+                </Link>
+              )}
+              <Link
+                to="/create"
+                onClick={() => setMobileOpen(false)}
+                className="mt-3 flex items-center justify-center gap-2 bg-primary text-white text-sm font-medium px-4 py-2 rounded-lg"
+              >
+                <FiPlus size={16} />
+                Create Post
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-cream-dark py-2 text-sm font-medium text-gray-700"
+              >
+                <FiLogOut size={16} /> Sign Out
+              </button>
+            </>
+          ) : (
+            <div className="mt-3 flex gap-3">
+              <Link
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex-1 rounded-lg border border-primary py-2 text-center text-sm font-medium text-primary"
+              >
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                onClick={() => setMobileOpen(false)}
+                className="flex-1 rounded-lg bg-primary py-2 text-center text-sm font-medium text-white"
+              >
+                Sign Up
+              </Link>
+            </div>
+          )}
         </nav>
       )}
     </header>

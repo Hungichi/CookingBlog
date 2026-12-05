@@ -7,6 +7,7 @@ const {
   followUser,
   unfollowUser,
   deleteMyAccount,
+  getTopCreators
 } = require('../controllers/userController');
 
 const router = express.Router();
@@ -16,6 +17,8 @@ const router = express.Router();
 router.get('/me', protect, getMyProfile);
 router.put('/me', protect, updateMyProfile);
 router.delete('/me', protect, deleteMyAccount);
+
+router.get('/top-creators', getTopCreators);
 
 // Cac route /:id
 router.get('/:id', optionalAuth, getUserProfile);
