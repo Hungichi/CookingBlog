@@ -19,6 +19,15 @@ export async function createPost(payload) {
   return data.data;
 }
 
+export async function updatePost(id, payload) {
+  const { data } = await api.put(`/posts/${id}`, payload);
+  return data.data;
+}
+
+export async function deletePost(id) {
+  await api.delete(`/posts/${id}`);
+}
+
 export async function uploadPostImages(files, onProgress) {
   const formData = new FormData();
   files.forEach((file) => formData.append('images', file));

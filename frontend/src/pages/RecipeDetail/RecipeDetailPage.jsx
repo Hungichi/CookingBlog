@@ -7,6 +7,7 @@ import IngredientsCard from './components/IngredientsCard';
 import InstructionsCard from './components/InstructionsCard';
 import RecipeSidebar from './components/RecipeSidebar';
 import PostPageStatus from '../../components/post/PostPageStatus';
+import PostStatusNotice from '../../components/post/PostStatusNotice';
 import CommentsCard from '../../components/post/comments/CommentsCard';
 import usePostDetail from '../../hooks/usePostDetail';
 import useRating from '../../hooks/useRating';
@@ -41,7 +42,7 @@ function Breadcrumb({ post }) {
 
 export default function RecipeDetailPage() {
   const { id } = useParams();
-  const { post, status, retry, requireLogin, liked, likesCount, saved, shareLabel, like, save, share } =
+  const { post, isAuthor, status, retry, requireLogin, liked, likesCount, saved, shareLabel, like, save, share } =
     usePostDetail(id);
   const rating = useRating(status === 'ready' ? post : null, requireLogin);
   const [related, setRelated] = useState([]);
@@ -63,11 +64,13 @@ export default function RecipeDetailPage() {
     <div className="bg-[#F7F2E8] font-['DM_Sans',sans-serif] pb-12">
       <div className="max-w-[1440px] mx-auto lg:px-12">
         <Breadcrumb post={post} />
+        <PostStatusNotice post={post} isAuthor={isAuthor} className="mt-4 lg:mt-0 lg:mb-6" />
 
         <div className="grid lg:grid-cols-[minmax(0,680fr)_minmax(0,632fr)] lg:gap-8 lg:pb-8">
           <RecipeGallery key={post._id} images={collectImages(post)} title={post.title} />
           <RecipeInfo
             post={post}
+            isAuthor={isAuthor}
             rating={rating}
             liked={liked}
             likesCount={likesCount}
