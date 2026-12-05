@@ -1,0 +1,260 @@
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { FiArrowLeft } from 'react-icons/fi';
+import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+
+const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
+
+const isValidUrl = (v) => {
+  if (v === '') return true;
+  if (v.length > 500) return false;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+export default function EditProfilePage() {
+  const { user, setUser, isLoggedIn } = useAuth();
+  const navigate = useNavigate();
+
+  const [form, setForm] = useState(null);
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [avatarBroken, setAvatarBroken] = useState(false);
+
+  const [deletePw, setDeletePw] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    api
+      .get('/users/me')
+      .then((res) => {
+        const d = res.data.data;
+        setEmail(d.email);
+        setForm({
+          firstName: d.firstName || '',
+          lastName: d.lastName || '',
+          username: d.username || '',
+          bio: d.bio || '',
+          avatar: d.avatar || '',
+        });
+      })
+      .catch((err) => setError(err.response?.data?.message || 'Cannot load your profile.'))
+      .finally(() => setLoading(false));
+  }, [isLoggedIn]);
+
+  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  if (loading) return <p className="py-24 text-center text-gray-500">Loading...</p>;
+  if (!form) return <p className="py-24 text-center text-red-600">{error}</p>;
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    if (e.target.name === 'avatar') setAvatarBroken(false);
+    setSuccess('');
+  };
+
+  const validate = () => {
+    if (!USERNAME_REGEX.test(form.username.trim()))
+      return 'Username must be 3-30 characters: letters, numbers, _ and . only.';
+    if (form.firstName.trim().length > 50 || form.lastName.trim().length > 50)
+      return 'Names can be at most 50 characters.';
+    if (form.bio.trim().length > 200) return 'Bio can be at most 200 characters.';
+    if (!isValidUrl(form.avatar.trim())) return 'Avatar must be a valid http(s) link.';
+    return '';
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const msg = validate();
+    if (msg) return setError(msg);
+    setError('');
+    setSuccess('');
+    setSaving(true);
+    try {
+      const res = await api.put('/users/me', {
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        username: form.username.trim(),
+        bio: form.bio.trim(),
+        avatar: form.avatar.trim(),
+      });
+      const d = res.data.data;
+      // Đồng bộ Navbar: cập nhật user trong context và localStorage
+      const nextUser = { ...user, ...d };
+      localStorage.setItem('user', JSON.stringify(nextUser));
+      setUser(nextUser);
+      setSuccess('Profile updated.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Cannot reach the server. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (e) => {
+    e.preventDefault();
+    if (!deletePw) return setDeleteError('Please enter your password.');
+    setDeleteError('');
+    setDeleting(true);
+    try {
+      await api.delete('/users/me', { data: { password: deletePw } });
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      setUser(null);
+      navigate('/');
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || 'Cannot delete the account. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const inputClass =
+    'w-full rounded-lg border border-cream-dark bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary';
+  const labelClass = 'mb-1.5 block text-sm font-medium text-gray-800';
+  const initial = (form.firstName || form.username || '?').charAt(0).toUpperCase();
+  const showImg = form.avatar.trim() && !avatarBroken;
+
+  return (
+    <div className="bg-cream font-body">
+      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+        <Link
+          to={`/profile/${user.id}`}
+          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+        >
+          <FiArrowLeft size={16} /> Back to profile
+        </Link>
+
+        <h1 className="font-heading text-3xl font-bold text-secondary">Edit Profile</h1>
+        <p className="mt-1 mb-8 text-sm text-gray-600">Update how you appear to the community.</p>
+
+        <form onSubmit={handleSave} className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
+          {error && (
+            <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
+          )}
+          {success && (
+            <p role="status" className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{success}</p>
+          )}
+
+          {/* Avatar */}
+          <div className="mb-6 flex items-center gap-4">
+            {showImg ? (
+              <img
+                src={form.avatar.trim()}
+                alt="Avatar preview"
+                onError={() => setAvatarBroken(true)}
+                className="h-20 w-20 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-secondary font-heading text-3xl font-bold text-white">
+                {initial}
+              </span>
+            )}
+            <div className="flex-1">
+              <label htmlFor="avatar" className={labelClass}>Avatar link</label>
+              <input id="avatar" name="avatar" value={form.avatar} onChange={handleChange}
+                placeholder="https://example.com/photo.jpg" maxLength={500} className={inputClass} />
+              {avatarBroken && <p className="mt-1 text-xs text-red-600">This image could not be loaded.</p>}
+            </div>
+          </div>
+
+          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="firstName" className={labelClass}>First Name</label>
+              <input id="firstName" name="firstName" value={form.firstName} onChange={handleChange}
+                maxLength={50} className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="lastName" className={labelClass}>Last Name</label>
+              <input id="lastName" name="lastName" value={form.lastName} onChange={handleChange}
+                maxLength={50} className={inputClass} />
+            </div>
+          </div>
+
+          <label htmlFor="username" className={labelClass}>Username</label>
+          <input id="username" name="username" value={form.username} onChange={handleChange}
+            maxLength={30} className={`${inputClass} mb-4`} />
+
+          <label htmlFor="email" className={labelClass}>Email</label>
+          <input id="email" value={email} disabled
+            className={`${inputClass} mb-4 cursor-not-allowed bg-cream text-gray-500`} />
+
+          <label htmlFor="bio" className={labelClass}>Bio</label>
+          <textarea id="bio" name="bio" value={form.bio} onChange={handleChange} rows={4} maxLength={200}
+            placeholder="Tell people a bit about yourself" className={inputClass} />
+          <p className="mt-1 mb-6 text-right text-xs text-gray-400">{form.bio.length}/200</p>
+
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Link
+              to={`/profile/${user.id}`}
+              className="rounded-lg border border-cream-dark px-6 py-3 text-center text-sm font-medium text-gray-700 hover:border-primary hover:text-primary"
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+
+        {/* Danger zone */}
+        <div className="mt-8 rounded-2xl border border-red-200 bg-white p-6 sm:p-8">
+          <h2 className="font-heading text-xl font-bold text-red-700">Delete account</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            This permanently removes your account. This action cannot be undone.
+          </p>
+
+          {!showDelete ? (
+            <button
+              type="button"
+              onClick={() => setShowDelete(true)}
+              className="mt-4 rounded-lg border border-red-300 px-5 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50"
+            >
+              Delete my account
+            </button>
+          ) : (
+            <form onSubmit={handleDelete} className="mt-4">
+              {deleteError && (
+                <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{deleteError}</p>
+              )}
+              <label htmlFor="deletePw" className={labelClass}>Enter your password to confirm</label>
+              <input id="deletePw" type="password" value={deletePw}
+                onChange={(e) => setDeletePw(e.target.value)} autoComplete="current-password"
+                className={`${inputClass} mb-3`} />
+              <div className="flex gap-3">
+                <button
+                  type="submit"
+                  disabled={deleting}
+                  className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {deleting ? 'Deleting...' : 'Permanently delete'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowDelete(false); setDeletePw(''); setDeleteError(''); }}
+                  className="rounded-lg border border-cream-dark px-5 py-2.5 text-sm font-medium text-gray-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

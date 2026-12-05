@@ -4,9 +4,6 @@ const mongoose = require('mongoose');
 require('../models/User');
 require('../models/Category');
 
-const AUTHOR_FIELDS = 'username avatar bio';
-const CATEGORY_FIELDS = 'name imageUrl';
-
 const PROTECTED_FIELDS = [
   '_id',
   'author',
@@ -26,8 +23,32 @@ function pickEditable(body = {}) {
   return data;
 }
 
+// Authors can only move their posts between draft and published.
+const AUTHOR_STATUSES = ['draft', 'published'];
+
+function isAdmin(user) {
+  return user?.role === 'admin';
+}
+
+function isOwner(user, post) {
+  const authorId = post.author?._id || post.author;
+  return Boolean(user) && String(authorId) === String(user._id);
+}
+
 function canModify(user, post) {
-  return user.role === 'admin' || String(post.author) === String(user._id);
+  return isAdmin(user) || isOwner(user, post);
+}
+
+// Returns an error message when a non-admin tries to set a status they are not allowed to.
+function checkStatusChange(user, nextStatus, currentStatus) {
+  if (nextStatus === undefined || isAdmin(user) || nextStatus === currentStatus) return null;
+  if (currentStatus === 'hidden') return 'Bài viết đã bị quản trị viên ẩn, bạn không thể đổi trạng thái';
+  if (!AUTHOR_STATUSES.includes(nextStatus)) return 'Trạng thái bài viết không hợp lệ';
+  return null;
+}
+
+function badRequest(res, message) {
+  return res.status(400).json({ success: false, message });
 }
 
 function notFoundResponse(res) {
@@ -96,11 +117,14 @@ exports.getById = async (req, res, next) => {
       .populate('author', 'username avatar bio followers')
       .populate('category', 'name');
 
-    if (!post || post.status !== 'published') {
+    // Drafts and hidden posts are only visible to their author and admins.
+    if (!post || (post.status !== 'published' && !canModify(req.user, post))) {
       return res.status(404).json({ success: false, message: 'Bài viết không tồn tại' });
     }
 
-    await Post.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } });
+    if (post.status === 'published' && !isOwner(req.user, post)) {
+      await Post.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } });
+    }
 
     res.json({ success: true, data: post });
   } catch (err) {
@@ -122,23 +146,13 @@ exports.featured = async (req, res, next) => {
   }
 };
 
-exports.getPostById = async (req, res, next) => {
-  try {
-    const post = await Post.findById(req.params.id)
-      .populate('author', AUTHOR_FIELDS)
-      .populate('category', CATEGORY_FIELDS);
-
-    if (!post) return notFoundResponse(res);
-
-    res.json({ success: true, data: post });
-  } catch (err) {
-    next(err);
-  }
-};
-
 exports.createPost = async (req, res, next) => {
   try {
-    const post = await Post.create({ ...pickEditable(req.body), author: req.user._id });
+    const data = pickEditable(req.body);
+    const statusError = checkStatusChange(req.user, data.status, undefined);
+    if (statusError) return badRequest(res, statusError);
+
+    const post = await Post.create({ ...data, author: req.user._id });
     res.status(201).json({ success: true, data: post });
   } catch (err) {
     next(err);
@@ -154,7 +168,14 @@ exports.updatePost = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền sửa bài viết này' });
     }
 
-    post.set(pickEditable(req.body));
+    const data = pickEditable(req.body);
+    if (data.type !== undefined && data.type !== post.type) {
+      return badRequest(res, 'Không thể đổi loại bài viết sau khi đã tạo');
+    }
+    const statusError = checkStatusChange(req.user, data.status, post.status);
+    if (statusError) return badRequest(res, statusError);
+
+    post.set(data);
     await post.save();
 
     res.json({ success: true, data: post });

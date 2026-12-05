@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const Notification = require('../models/Notification');
+const Post = require('../models/Post');
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
 const BIO_MAX = 200;
@@ -76,9 +77,11 @@ const getUserProfile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
     }
 
+    const isFollowing = req.user ? user.followers.some((f) => f.equals(req.user._id)) : false;
+  
     return res.status(200).json({
       success: true,
-      data: formatPublicProfile(user),
+      data: { ...formatPublicProfile(user), isFollowing },
     });
   } catch (err) {
     return next(err);
@@ -307,6 +310,40 @@ const deleteMyAccount = async (req, res, next) => {
   }
 };
 
+// GET /api/users/top-creators?limit=4
+const getTopCreators = async (req, res, next) => {
+  try {
+    const limit = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 4));
+
+    const data = await Post.aggregate([
+      { $match: { status: 'published' } },
+      { $group: { _id: '$author', postCount: { $sum: 1 } } },
+      { $sort: { postCount: -1 } },
+      { $lookup: { from: 'users', localField: '_id', foreignField: '_id', as: 'u' } },
+      { $unwind: '$u' },
+      { $match: { 'u.status': { $ne: 'suspended' } } },
+      { $limit: limit },
+      {
+        $project: {
+          _id: 0,
+          id: '$_id',
+          username: '$u.username',
+          firstName: '$u.firstName',
+          lastName: '$u.lastName',
+          avatar: '$u.avatar',
+          bio: '$u.bio',
+          followersCount: { $size: { $ifNull: ['$u.followers', []] } },
+          postCount: 1,
+        },
+      },
+    ]);
+
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   getMyProfile,
   getUserProfile,
@@ -314,4 +351,5 @@ module.exports = {
   followUser,
   unfollowUser,
   deleteMyAccount,
+  getTopCreators,
 };
