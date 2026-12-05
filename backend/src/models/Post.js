@@ -77,6 +77,14 @@ const postSchema = new Schema(
       type: String,
       required: [true, 'Ảnh đại diện là bắt buộc'],
     },
+    images: {
+      type: [{ type: String, trim: true }],
+      default: [],
+      validate: {
+        validator: (v) => v.length <= 10,
+        message: 'Tối đa 10 ảnh cho mỗi bài viết',
+      },
+    },
     author: {
       type: Schema.Types.ObjectId,
       ref: 'User',
