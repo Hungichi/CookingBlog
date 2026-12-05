@@ -9,6 +9,8 @@ import Notifications from './pages/Notifications/Notifications';
 import AdminRoutes from './pages/Admin/AdminRoutes';
 import LoginPage from './pages/Auth/LoginPage';
 import RegisterPage from './pages/Auth/RegisterPage';
+import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/Auth/ResetPasswordPage';
 import AboutUsPage from './pages/AboutUs/AboutUsPage';
 import ContactUsPage from './pages/ContactUs/ContactUsPage';
 import EditProfilePage from './pages/Profile/EditProfilePage';
@@ -31,6 +33,8 @@ function App() {
 
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/admin/*" element={<AdminRoutes />} />
     </Routes>
   );
