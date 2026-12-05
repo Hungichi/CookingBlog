@@ -1,9 +1,22 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   FiBell, FiHeart, FiMessageSquare, FiUserPlus, FiArrowLeft, FiCheck,
 } from 'react-icons/fi';
 import api from '../../services/api';
+
+function getNotifLink(notif) {
+  if (!notif.post) {
+    if (notif.type === 'new_follower' && notif.sender) return `/profile/${notif.sender._id}`;
+    return null;
+  }
+  const prefix = notif.post.type === 'story' ? '/story' : '/recipe';
+  const base = `${prefix}/${notif.post._id}`;
+  if ((notif.type === 'post_commented' || notif.type === 'comment_reply') && notif.comment) {
+    return `${base}#comment-${notif.comment._id}`;
+  }
+  return base;
+}
 
 const TYPE_CONFIG = {
   post_liked: { icon: FiHeart, color: 'text-red-500 bg-red-50', label: 'liked your post' },
@@ -25,6 +38,7 @@ function timeAgo(dateStr) {
 }
 
 export default function Notifications() {
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ page: 1, pages: 1 });
@@ -134,13 +148,19 @@ export default function Notifications() {
             {notifications.map((notif) => {
               const config = TYPE_CONFIG[notif.type] || TYPE_CONFIG.post_liked;
               const Icon = config.icon;
+              const link = getNotifLink(notif);
+
+              const handleClick = () => {
+                if (!notif.read) markRead(notif._id);
+                if (link) navigate(link);
+              };
 
               return (
                 <div
                   key={notif._id}
-                  onClick={() => !notif.read && markRead(notif._id)}
+                  onClick={handleClick}
                   className={`flex items-start gap-3 p-4 rounded-xl transition-colors cursor-pointer ${
-                    notif.read ? 'bg-white' : 'bg-primary/5 hover:bg-primary/10'
+                    notif.read ? 'bg-white hover:bg-gray-50' : 'bg-primary/5 hover:bg-primary/10'
                   }`}
                 >
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${config.color}`}>
@@ -154,13 +174,7 @@ export default function Notifications() {
                       {notif.post && (
                         <>
                           {' '}
-                          <Link
-                            to={`/recipe/${notif.post._id}`}
-                            className="font-medium text-primary hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {notif.post.title}
-                          </Link>
+                          <span className="font-medium text-primary">{notif.post.title}</span>
                         </>
                       )}
                     </p>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { LuChevronRight } from 'react-icons/lu';
+import { LuChevronRight, LuPencil } from 'react-icons/lu';
+import { useAuth } from '../../context/AuthContext';
 import RecipeGallery from './components/RecipeGallery';
 import RecipeInfo from './components/RecipeInfo';
 import IngredientsCard from './components/IngredientsCard';
@@ -41,6 +42,7 @@ function Breadcrumb({ post }) {
 
 export default function RecipeDetailPage() {
   const { id } = useParams();
+  const { user: me } = useAuth();
   const { post, status, retry, requireLogin, liked, likesCount, saved, shareLabel, like, save, share } =
     usePostDetail(id);
   const rating = useRating(status === 'ready' ? post : null, requireLogin);
@@ -59,10 +61,23 @@ export default function RecipeDetailPage() {
   if (status !== 'ready') return <PostPageStatus status={status} label="recipe" onRetry={retry} />;
   if (post.type === 'story') return <Navigate to={`/story/${post._id}`} replace />;
 
+  const authorId = post.author?._id || post.author;
+  const isOwner = me && String(me.id) === String(authorId);
+
   return (
     <div className="bg-[#F7F2E8] font-['DM_Sans',sans-serif] pb-12">
       <div className="max-w-[1440px] mx-auto lg:px-12">
-        <Breadcrumb post={post} />
+        <div className="flex items-center justify-between">
+          <Breadcrumb post={post} />
+          {isOwner && (
+            <Link
+              to={`/edit/${post._id}`}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E2DDD6] text-sm font-medium text-[#6B6560] hover:border-[#A94F36] hover:text-[#A94F36] transition-colors"
+            >
+              <LuPencil size={15} /> Edit
+            </Link>
+          )}
+        </div>
 
         <div className="grid lg:grid-cols-[minmax(0,680fr)_minmax(0,632fr)] lg:gap-8 lg:pb-8">
           <RecipeGallery key={post._id} images={collectImages(post)} title={post.title} />

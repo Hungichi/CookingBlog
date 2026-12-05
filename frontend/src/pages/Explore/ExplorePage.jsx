@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FiSearch, FiGrid, FiList, FiChevronDown } from 'react-icons/fi';
 import { LuTimer, LuSignal, LuGlobe, LuLayoutGrid } from 'react-icons/lu';
@@ -12,6 +12,84 @@ const SORT_OPTIONS = [
   { value: 'popular', label: 'Most Popular' },
   { value: 'rating', label: 'Top Rated' },
 ];
+
+const CUISINE_OPTIONS = [
+  { value: 'american', label: 'American' },
+  { value: 'french', label: 'French' },
+  { value: 'greek', label: 'Greek' },
+  { value: 'indian', label: 'Indian' },
+  { value: 'italian', label: 'Italian' },
+  { value: 'japanese', label: 'Japanese' },
+  { value: 'korean', label: 'Korean' },
+  { value: 'mediterranean', label: 'Mediterranean' },
+  { value: 'mexican', label: 'Mexican' },
+  { value: 'middle-eastern', label: 'Middle Eastern' },
+  { value: 'thai', label: 'Thai' },
+  { value: 'vietnamese', label: 'Vietnamese' },
+];
+
+const TIME_OPTIONS = [
+  { value: '15', label: 'Under 15 min' },
+  { value: '30', label: 'Under 30 min' },
+  { value: '60', label: 'Under 1 hour' },
+  { value: '120', label: 'Under 2 hours' },
+];
+
+const DIFFICULTY_OPTIONS = [
+  { value: 'easy', label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard', label: 'Hard' },
+];
+
+function FilterSelect({ icon: Icon, label, value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const selected = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1.5 pl-2.5 pr-2 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+      >
+        <Icon size={15} className="text-gray-400" />
+        <span>{selected ? selected.label : label}</span>
+        <FiChevronDown size={14} className={`text-gray-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="absolute top-full left-0 mt-1.5 min-w-[170px] max-h-[280px] overflow-y-auto bg-white rounded-2xl shadow-[0_6px_24px_rgba(0,0,0,0.1)] py-2 z-50">
+          <button
+            type="button"
+            onClick={() => { onChange(''); setOpen(false); }}
+            className={`w-full text-left px-4 py-2 text-[13px] transition-colors ${!value ? 'text-primary font-medium bg-primary/5' : 'text-gray-500 hover:bg-gray-50'}`}
+          >
+            All
+          </button>
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={`w-full text-left px-4 py-2 text-[13px] transition-colors ${
+                opt.value === value ? 'text-primary font-medium bg-primary/5' : 'text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const PLACEHOLDER_POSTS = [
   { _id: '1', title: 'Lemon Herb Salmon', description: 'Fresh salmon with herbs and citrus', cookTime: 25, ratingAvg: 4.8, ratingCount: 92, coverImage: 'https://images.unsplash.com/photo-1673436977947-0787164a9abc?w=400', author: { username: 'Emma Wilson', avatar: '' }, tags: ['seafood'], difficulty: 'easy', servings: 2 },
@@ -36,6 +114,9 @@ export default function ExplorePage() {
   const sort = searchParams.get('sort') || 'latest';
   const categoryId = searchParams.get('category') || '';
   const tag = searchParams.get('tag') || '';
+  const cuisine = searchParams.get('cuisine') || '';
+  const maxTime = searchParams.get('maxTime') || '';
+  const difficulty = searchParams.get('difficulty') || '';
   const page = parseInt(searchParams.get('page') || '1');
 
   const [searchInput, setSearchInput] = useState(search);
@@ -46,7 +127,10 @@ export default function ExplorePage() {
       const params = { page, limit: 12, sort };
       if (search) params.search = search;
       if (categoryId) params.categoryId = categoryId;
-      if (tag) params.search = tag;
+      if (tag) params.tag = tag;
+      if (cuisine) params.tag = cuisine;
+      if (maxTime) params.maxTime = maxTime;
+      if (difficulty) params.difficulty = difficulty;
 
       const { data } = await api.get('/posts', { params });
       setPosts(data.data);
@@ -57,7 +141,7 @@ export default function ExplorePage() {
     } finally {
       setLoading(false);
     }
-  }, [page, sort, search, categoryId, tag]);
+  }, [page, sort, search, categoryId, tag, cuisine, maxTime, difficulty]);
 
   useEffect(() => {
     api.get('/categories').then(({ data }) => setCategories(data.data || [])).catch(() => setCategories([]));
@@ -136,60 +220,17 @@ export default function ExplorePage() {
 
       {/* Filter Bar */}
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-12 py-4 flex items-center justify-between gap-4 overflow-x-auto">
+        <div className="max-w-6xl mx-auto px-4 sm:px-12 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            {/* Category Filter */}
-            <div className="relative">
-              <select
-                value={categoryId}
-                onChange={(e) => updateParams({ category: e.target.value })}
-                className="appearance-none flex items-center gap-1.5 pl-8 pr-8 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
-              >
-                <option value="">Category</option>
-                {categories.map((c) => (
-                  <option key={c._id} value={c._id}>{c.name}</option>
-                ))}
-              </select>
-              <LuLayoutGrid className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" size={15} />
-              <FiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={14} />
-            </div>
-
-            {/* Cuisine Filter */}
-            <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-50 transition-colors">
-              <LuGlobe size={15} />
-              <span>Cuisine</span>
-              <FiChevronDown size={14} className="text-gray-400" />
-            </button>
-
-            {/* Time Filter */}
-            <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-50 transition-colors">
-              <LuTimer size={15} />
-              <span>Time</span>
-              <FiChevronDown size={14} className="text-gray-400" />
-            </button>
-
-            {/* Difficulty Filter */}
-            <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-50 transition-colors">
-              <LuSignal size={15} />
-              <span>Difficulty</span>
-              <FiChevronDown size={14} className="text-gray-400" />
-            </button>
+            <FilterSelect icon={LuLayoutGrid} label="Category" value={categoryId} options={categories.map((c) => ({ value: c._id, label: c.name }))} onChange={(v) => updateParams({ category: v })} />
+            <FilterSelect icon={LuGlobe} label="Cuisine" value={cuisine} options={CUISINE_OPTIONS} onChange={(v) => updateParams({ cuisine: v })} />
+            <FilterSelect icon={LuTimer} label="Time" value={maxTime} options={TIME_OPTIONS} onChange={(v) => updateParams({ maxTime: v })} />
+            <FilterSelect icon={LuSignal} label="Difficulty" value={difficulty} options={DIFFICULTY_OPTIONS} onChange={(v) => updateParams({ difficulty: v })} />
           </div>
 
           <div className="flex items-center gap-4">
             {/* Sort */}
-            <div className="relative">
-              <select
-                value={sort}
-                onChange={(e) => updateParams({ sort: e.target.value })}
-                className="appearance-none pr-7 pl-3 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 bg-white focus:outline-none cursor-pointer"
-              >
-                {SORT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>Sort: {o.label}</option>
-                ))}
-              </select>
-              <FiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={14} />
-            </div>
+            <FilterSelect icon={FiChevronDown} label="Sort" value={sort} options={SORT_OPTIONS} onChange={(v) => updateParams({ sort: v || 'latest' })} />
 
             {/* View Toggle */}
             <div className="flex">

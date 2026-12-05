@@ -19,7 +19,7 @@ export default function ProfilePosts({ authorId, tab }) {
       try {
         const res =
           tab === 'saved'
-            ? await api.get('/saved-posts', { params: { page: p, limit: LIMIT } })
+            ? await api.get('/posts/saved', { params: { page: p, limit: LIMIT } })
             : await api.get('/posts', {
                 params: { author: authorId, page: p, limit: LIMIT, type: TYPE_BY_TAB[tab] },
               });

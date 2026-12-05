@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
-import { LuBookmark, LuHeart, LuShare2 } from 'react-icons/lu';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { LuBookmark, LuHeart, LuPencil, LuShare2 } from 'react-icons/lu';
 import PostPageStatus from '../../components/post/PostPageStatus';
 import StoryContent from '../../components/post/StoryContent';
 import usePostDetail from '../../hooks/usePostDetail';
+import { useAuth } from '../../context/AuthContext';
 import { estimateReadingTime, formatPostDate, parseStoryContent } from '../../utils/post';
 
 function Dot() {
@@ -28,6 +29,7 @@ function StoryAction({ icon: Icon, active, onClick, label, children }) {
 
 export default function FoodStoryDetailPage() {
   const { id } = useParams();
+  const { user: me } = useAuth();
   const { post, status, retry, liked, likesCount, saved, shareLabel, like, save, share } = usePostDetail(id);
 
   const blocks = useMemo(() => parseStoryContent(post?.content), [post?.content]);
@@ -40,6 +42,8 @@ export default function FoodStoryDetailPage() {
   if (post.type === 'recipe') return <Navigate to={`/recipe/${post._id}`} replace />;
 
   const authorName = post.author?.username || 'Unknown';
+  const authorId = post.author?._id || post.author;
+  const isOwner = me && String(me.id) === String(authorId);
 
   return (
     <div className="bg-[#F7F2E8] font-['DM_Sans',sans-serif]">
@@ -92,6 +96,11 @@ export default function FoodStoryDetailPage() {
           <StoryAction icon={LuShare2} onClick={share} label="Share story">
             {shareLabel}
           </StoryAction>
+          {isOwner && (
+            <Link to={`/edit/${post._id}`} className={storyActionClass(false)}>
+              <LuPencil className="w-[15px] h-[15px] lg:w-4 lg:h-4" /> Edit
+            </Link>
+          )}
         </div>
       </article>
     </div>

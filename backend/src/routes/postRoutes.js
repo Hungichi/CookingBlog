@@ -13,19 +13,12 @@ const { create, list: listComments, update, remove } = require('../controllers/c
 const { toggle: toggleSave, status: saveStatus, list: listSaved } = require('../controllers/savedPostController');
 const { uploadImages } = require('../controllers/postImageController');
 const { protect, optionalAuth } = require('../middlewares/authMiddleware');
-const { uploadPostImages, POST_UPLOAD_DIR } = require('../middlewares/uploadMiddleware');
+const { uploadPostImages } = require('../middlewares/uploadMiddleware');
 const postErrorHandler = require('../middlewares/postErrorHandler');
 
 const router = express.Router();
 
 router.post('/images', protect, uploadPostImages, uploadImages);
-router.use(
-  '/images',
-  express.static(POST_UPLOAD_DIR, {
-    index: false,
-    setHeaders: (res) => res.set('Cross-Origin-Resource-Policy', 'cross-origin'),
-  })
-);
 
 router.get('/', list);
 router.post('/', protect, createPost);

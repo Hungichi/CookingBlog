@@ -5,6 +5,7 @@ import LoadingState from "../../../components/common/LoadingState";
 import ErrorState from "../../../components/common/ErrorState";
 import EmptyState from "../../../components/common/EmptyState";
 import { getAdminDashboard, getErrorMessage } from "../../../services/adminService";
+import { useAuth } from "../../../context/AuthContext";
 
 // "5 min ago", "2 hours ago"... tu thoi gian tao
 const timeAgo = (date) => {
@@ -18,7 +19,10 @@ const timeAgo = (date) => {
   return `${days} day${days > 1 ? "s" : ""} ago`;
 };
 
+const AVATAR_COLORS = ["#A94F36", "#344B3B", "#4A6FA5", "#6B4C9A"];
+
 export default function Dashboard() {
+  const { user: currentUser } = useAuth();
   const [stats, setStats] = useState(null);
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -60,9 +64,13 @@ export default function Dashboard() {
           <button type="button" title="Thông báo" className="text-gray-600 hover:text-gray-900">
             <FiBell size={20} />
           </button>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">
-            A
-          </div>
+          {currentUser?.avatar ? (
+            <img src={currentUser.avatar} alt={currentUser.username} className="h-9 w-9 rounded-full object-cover" />
+          ) : (
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">
+              {(currentUser?.username || "A").charAt(0).toUpperCase()}
+            </div>
+          )}
         </div>
       </div>
 
@@ -87,19 +95,33 @@ export default function Dashboard() {
               <EmptyState title="Chưa có hoạt động nào" compact />
             ) : (
               <ul>
-                {activities.map((a) => (
-                  <li
-                    key={a.id}
-                    className="flex items-center justify-between border-b py-3 text-sm last:border-b-0"
-                  >
-                    <p>
-                      <span className="font-semibold">{a.actor}</span>{" "}
-                      {a.action && <span className="text-gray-600">{a.action} </span>}
-                      <span className="text-[#a8523a]">{a.target}</span>
-                    </p>
-                    <span className="shrink-0 text-xs text-gray-400">{timeAgo(a.createdAt)}</span>
-                  </li>
-                ))}
+                {activities.map((a) => {
+                  const initial = (a.actor || "?").charAt(0).toUpperCase();
+                  const colorIdx = [...(a.actor || "")].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_COLORS.length;
+                  return (
+                    <li
+                      key={a.id}
+                      className="flex items-center gap-3 border-b py-3 text-sm last:border-b-0"
+                    >
+                      {a.avatar ? (
+                        <img src={a.avatar} alt={a.actor} className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                      ) : (
+                        <div
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                          style={{ backgroundColor: AVATAR_COLORS[colorIdx] }}
+                        >
+                          {initial}
+                        </div>
+                      )}
+                      <p className="flex-1 min-w-0">
+                        <span className="font-semibold">{a.actor}</span>{" "}
+                        {a.action && <span className="text-gray-600">{a.action} </span>}
+                        {a.target && <span className="text-[#a8523a]">{a.target}</span>}
+                      </p>
+                      <span className="shrink-0 text-xs text-gray-400">{timeAgo(a.createdAt)}</span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

@@ -36,24 +36,26 @@ exports.getDashboard = async (req, res, next) => {
       Post.countDocuments({ status: 'published', ...beforeThisMonth }),
       Report.countDocuments({ status: 'pending' }),
       Report.countDocuments({ status: 'pending', ...beforeThisMonth }),
-      User.find().sort({ createdAt: -1 }).limit(5).select('username email createdAt').lean(),
+      User.find().sort({ createdAt: -1 }).limit(5).select('username email avatar createdAt').lean(),
       Post.find().sort({ createdAt: -1 }).limit(5).select('title type status author createdAt')
-        .populate('author', 'username').lean(),
+        .populate('author', 'username avatar').lean(),
       Report.find().sort({ createdAt: -1 }).limit(5).select('targetType reason reporter createdAt')
-        .populate('reporter', 'username').lean(),
+        .populate('reporter', 'username avatar').lean(),
     ]);
 
     const activities = [
       ...latestUsers.map((u) => ({
         id: `user-${u._id}`,
-        actor: 'New user registered:',
-        action: '',
-        target: u.email,
+        actor: u.username,
+        avatar: u.avatar || null,
+        action: 'registered a new account',
+        target: '',
         createdAt: u.createdAt,
       })),
       ...latestPosts.map((p) => ({
         id: `post-${p._id}`,
         actor: p.author?.username || 'Unknown',
+        avatar: p.author?.avatar || null,
         action: p.status === 'published' ? `published a new ${p.type}` : `created a ${p.status} ${p.type}`,
         target: p.title,
         createdAt: p.createdAt,
@@ -61,6 +63,7 @@ exports.getDashboard = async (req, res, next) => {
       ...latestReports.map((r) => ({
         id: `report-${r._id}`,
         actor: r.reporter?.username || 'Unknown',
+        avatar: r.reporter?.avatar || null,
         action: `reported a ${r.targetType.toLowerCase()}:`,
         target: r.reason,
         createdAt: r.createdAt,

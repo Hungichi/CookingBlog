@@ -1,7 +1,7 @@
 const Post = require('../models/Post');
+const User = require('../models/User');
 const mongoose = require('mongoose');
 
-require('../models/User');
 require('../models/Category');
 
 const PROTECTED_FIELDS = [
@@ -58,7 +58,7 @@ function notFoundResponse(res) {
 exports.list = async (req, res, next) => {
   try {
     //Thêm bộ lọc author
-    const { type, sort, featured, limit = 12, page = 1, search, categoryId, author } = req.query;
+    const { type, sort, featured, limit = 12, page = 1, search, categoryId, author, difficulty, maxTime, tag } = req.query;
 
     const filter = { status: 'published' };
     if (type) filter.type = type;
@@ -73,10 +73,25 @@ exports.list = async (req, res, next) => {
 
     if (featured === 'true') filter.featured = true;
     if (categoryId) filter.category = categoryId;
+    if (difficulty && ['easy', 'medium', 'hard'].includes(difficulty)) filter.difficulty = difficulty;
+    if (tag) filter.tags = tag.toLowerCase();
+    if (maxTime) {
+      const max = parseInt(maxTime);
+      if (max > 0) {
+        filter.$expr = { $lte: [{ $add: [{ $ifNull: ['$prepTime', 0] }, { $ifNull: ['$cookTime', 0] }] }, max] };
+      }
+    }
     if (search) {
+      const matchingAuthors = await User.find(
+        { username: { $regex: search, $options: 'i' } },
+        '_id'
+      ).lean();
+      const authorIds = matchingAuthors.map((u) => u._id);
+
       filter.$or = [
         { title: { $regex: search, $options: 'i' } },
         { description: { $regex: search, $options: 'i' } },
+        ...(authorIds.length > 0 ? [{ author: { $in: authorIds } }] : []),
       ];
     }
 

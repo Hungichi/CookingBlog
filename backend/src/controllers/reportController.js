@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const Report = require('../models/Report');
 const AdminLog = require('../models/AdminLog');
+const Comment = require('../models/Comment');
+const Post = require('../models/Post');
 const { REPORT_TARGETS, REPORT_STATUSES } = require('../models/Report');
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
@@ -87,6 +89,35 @@ exports.updateReport = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy báo cáo' });
     }
 
+    let contentRemoved = false;
+
+    if (status === 'resolved') {
+      if (report.targetType === 'Comment') {
+        const comment = await Comment.findById(report.targetId);
+        if (comment) {
+          const replyIds = await Comment.find({ parent: comment._id }).distinct('_id');
+          const allIds = [comment._id, ...replyIds];
+          await Comment.deleteMany({ _id: { $in: allIds } });
+          await Post.findByIdAndUpdate(comment.post, { $inc: { commentsCount: -allIds.length } });
+          await Report.updateMany(
+            { targetType: 'Comment', targetId: { $in: allIds }, status: 'pending', _id: { $ne: report._id } },
+            { status: 'resolved', adminNote: 'Admin đã xóa bình luận' }
+          );
+          contentRemoved = true;
+        }
+      } else if (report.targetType === 'Post') {
+        const post = await Post.findByIdAndDelete(report.targetId);
+        if (post) {
+          await Comment.deleteMany({ post: post._id });
+          await Report.updateMany(
+            { targetType: 'Post', targetId: post._id, status: 'pending', _id: { $ne: report._id } },
+            { status: 'resolved', adminNote: 'Admin đã xóa bài viết' }
+          );
+          contentRemoved = true;
+        }
+      }
+    }
+
     await AdminLog.create({
       admin: req.user._id,
       action: `report.${status}`,
@@ -95,7 +126,7 @@ exports.updateReport = async (req, res, next) => {
       details: adminNote || '',
     });
 
-    res.json({ success: true, data: report });
+    res.json({ success: true, data: report, contentRemoved });
   } catch (err) {
     next(err);
   }

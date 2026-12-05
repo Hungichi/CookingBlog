@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import CommentForm from './CommentForm';
 import { formatRelativeTime } from '../../../utils/post';
+import api from '../../../services/api';
 
 const AVATAR_COLORS = ['#A94F36', '#344B3B'];
 const EDIT_GRACE_MS = 60 * 1000;
@@ -42,8 +43,10 @@ function TextButton({ onClick, danger, children }) {
 }
 
 export default function CommentItem({ comment, rootId, currentUserId, onReply, onEdit, onDelete }) {
-  const [mode, setMode] = useState(null); // 'reply' | 'edit' | 'confirm-delete'
+  const [mode, setMode] = useState(null); // 'reply' | 'edit' | 'confirm-delete' | 'report'
   const [deleteError, setDeleteError] = useState('');
+  const [reportReason, setReportReason] = useState('');
+  const [reportStatus, setReportStatus] = useState(''); // '' | 'sending' | 'sent' | 'duplicate' | error string
   const isReply = Boolean(rootId);
   const author = comment.author || {};
   const isOwner = Boolean(currentUserId) && String(author._id) === String(currentUserId);
@@ -58,12 +61,27 @@ export default function CommentItem({ comment, rootId, currentUserId, onReply, o
     }
   };
 
+  const handleReport = async () => {
+    if (!reportReason.trim()) return;
+    setReportStatus('sending');
+    try {
+      await api.post('/reports', { targetType: 'Comment', targetId: comment._id, reason: reportReason.trim() });
+      setReportStatus('sent');
+    } catch (err) {
+      if (err.response?.status === 409) {
+        setReportStatus('duplicate');
+      } else {
+        setReportStatus(err.response?.data?.message || 'Failed to submit report.');
+      }
+    }
+  };
+
   // Replies stay one level deep: replying to a reply adds to the same thread and mentions its author.
   const replyTarget = rootId || comment._id;
   const replyPrefix = isReply && author.username ? `@${author.username} ` : '';
 
   return (
-    <article className={`flex ${isReply ? 'gap-2.5 pt-3' : 'gap-3'}`}>
+    <article id={`comment-${comment._id}`} className={`flex ${isReply ? 'gap-2.5 pt-3' : 'gap-3'}`}>
       <Avatar user={author} size={isReply ? 'sm' : 'md'} />
       <div className={`flex-1 min-w-0 flex flex-col ${isReply ? 'gap-1.5' : 'gap-2'}`}>
         <div className="flex flex-wrap items-baseline gap-x-2">
@@ -104,6 +122,36 @@ export default function CommentItem({ comment, rootId, currentUserId, onReply, o
             <TextButton onClick={() => setMode(null)}>Cancel</TextButton>
             {deleteError && <span className="text-[#C0392B]">{deleteError}</span>}
           </div>
+        ) : mode === 'report' ? (
+          <div className="flex flex-col gap-2 text-xs">
+            {reportStatus === 'sent' ? (
+              <span className="text-green-600">Report submitted. Thank you!</span>
+            ) : reportStatus === 'duplicate' ? (
+              <span className="text-amber-600">You have already reported this comment.</span>
+            ) : (
+              <>
+                <span className="text-[#252525]">Why are you reporting this comment?</span>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    placeholder="Enter reason..."
+                    className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-700 focus:border-primary focus:outline-none"
+                    autoFocus
+                    onKeyDown={(e) => e.key === 'Enter' && handleReport()}
+                  />
+                  <TextButton danger onClick={handleReport}>
+                    {reportStatus === 'sending' ? 'Sending...' : 'Submit'}
+                  </TextButton>
+                  <TextButton onClick={() => { setMode(null); setReportReason(''); setReportStatus(''); }}>Cancel</TextButton>
+                </div>
+                {reportStatus && reportStatus !== 'sending' && (
+                  <span className="text-[#C0392B]">{reportStatus}</span>
+                )}
+              </>
+            )}
+          </div>
         ) : (
           mode !== 'edit' && (
             <div className="flex items-center gap-4">
@@ -115,6 +163,11 @@ export default function CommentItem({ comment, rootId, currentUserId, onReply, o
                     Delete
                   </TextButton>
                 </>
+              )}
+              {!isOwner && currentUserId && (
+                <TextButton danger onClick={() => { setMode('report'); setReportReason(''); setReportStatus(''); }}>
+                  Report
+                </TextButton>
               )}
             </div>
           )

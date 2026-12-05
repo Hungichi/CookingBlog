@@ -18,7 +18,7 @@ export default function usePostDetail(id) {
   useEffect(() => {
     const controller = new AbortController();
     setStatus('loading');
-    window.scrollTo(0, 0);
+    if (!location.hash) window.scrollTo(0, 0);
 
     getPost(id, { signal: controller.signal })
       .then((data) => {
@@ -37,6 +37,21 @@ export default function usePostDetail(id) {
 
     return () => controller.abort();
   }, [id, reloadKey]);
+
+  useEffect(() => {
+    if (status !== 'ready' || !location.hash) return;
+    const tryScroll = (attempts = 0) => {
+      const el = document.getElementById(location.hash.slice(1));
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('bg-primary/5');
+        setTimeout(() => el.classList.remove('bg-primary/5'), 3000);
+      } else if (attempts < 10) {
+        setTimeout(() => tryScroll(attempts + 1), 300);
+      }
+    };
+    tryScroll();
+  }, [status, location.hash]);
 
   useEffect(() => {
     if (status !== 'ready' || !post || !localStorage.getItem('token')) return;

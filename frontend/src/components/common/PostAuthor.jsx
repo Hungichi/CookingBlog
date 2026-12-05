@@ -1,10 +1,13 @@
+import { Link } from 'react-router-dom';
+
 export default function PostAuthor({ author, avatarClassName = 'bg-[#344B3B]' }) {
   if (!author) return null;
 
   const name = author.username || 'Unknown';
+  const profileId = author._id || author.id;
 
-  return (
-    <div className="flex items-center gap-2 min-w-0">
+  const content = (
+    <>
       {author.avatar ? (
         <img
           src={author.avatar}
@@ -18,7 +21,21 @@ export default function PostAuthor({ author, avatarClassName = 'bg-[#344B3B]' })
           {name.charAt(0)}
         </span>
       )}
-      <span className="text-[13px] text-[#6B6560] truncate">{name}</span>
-    </div>
+      <span className="text-[13px] text-[#6B6560] truncate group-hover/author:text-[#A94F36] transition-colors">{name}</span>
+    </>
   );
+
+  if (profileId) {
+    return (
+      <Link
+        to={`/profile/${profileId}`}
+        className="flex items-center gap-2 min-w-0 group/author"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return <div className="flex items-center gap-2 min-w-0">{content}</div>;
 }

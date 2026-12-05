@@ -1,7 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { FiClock, FiUsers, FiBarChart2, FiStar, FiBookmark } from 'react-icons/fi';
 import PostAuthor from './PostAuthor';
 import FoodStoryCard from './FoodStoryCard';
+import { toggleSave } from '../../services/postService';
 import {
   DIFFICULTY_LABELS,
   formatDuration,
@@ -40,6 +42,23 @@ function RatingStars({ value }) {
 export default function RecipeCard({ recipe }) {
   if (recipe.type === 'story') return <FoodStoryCard story={recipe} />;
 
+  const navigate = useNavigate();
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!localStorage.getItem('token')) return navigate('/login');
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await toggleSave(recipe._id);
+      setSaved(result);
+    } catch { /* ignore */ }
+    finally { setBusy(false); }
+  };
+
   const time = formatDuration(getTotalTime(recipe));
   const difficulty = DIFFICULTY_LABELS[recipe.difficulty];
   const rating = formatRating(recipe);
@@ -64,11 +83,13 @@ export default function RecipeCard({ recipe }) {
         )}
         <button
           type="button"
-          aria-label="Save recipe"
-          className="absolute top-3 right-3 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center text-[#252525] hover:text-[#A94F36] transition-colors"
-          onClick={(e) => e.preventDefault()}
+          aria-label={saved ? 'Unsave recipe' : 'Save recipe'}
+          className={`absolute top-3 right-3 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center transition-colors ${
+            saved ? 'text-[#A94F36]' : 'text-[#252525] hover:text-[#A94F36]'
+          }`}
+          onClick={handleSave}
         >
-          <FiBookmark size={16} />
+          <FiBookmark size={16} fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
 

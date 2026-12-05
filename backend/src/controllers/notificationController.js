@@ -13,7 +13,8 @@ exports.list = async (req, res, next) => {
         .skip(skip)
         .limit(limit)
         .populate('sender', 'username avatar')
-        .populate('post', 'title coverImage'),
+        .populate('post', 'title coverImage type')
+        .populate('comment', '_id'),
       Notification.countDocuments({ recipient: userId }),
       Notification.countDocuments({ recipient: userId, read: false }),
     ]);
