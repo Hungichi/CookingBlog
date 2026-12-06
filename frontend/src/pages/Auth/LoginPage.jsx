@@ -4,9 +4,10 @@ import { LuChefHat } from 'react-icons/lu';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 import { FcGoogle } from 'react-icons/fc';
 import { useAuth } from '../../context/AuthContext';
+import GoogleButton from '../../components/common/GoogleButton';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [remember, setRemember] = useState(false);
@@ -27,6 +28,16 @@ export default function LoginPage() {
       setError(err.response?.data?.message || 'Cannot reach the server. Please try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogle = async (credential) => {
+    setError('');
+    try {
+      const user = await loginWithGoogle(credential);
+      navigate(user.role === 'admin' ? '/admin' : '/');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Google sign-in failed. Please try again.');
     }
   };
 
@@ -124,15 +135,7 @@ export default function LoginPage() {
 
           <div className="my-5 border-t border-cream-dark" />
 
-          <button
-            type="button"
-            disabled
-            title="Coming soon"
-            className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-cream-dark bg-white py-3 text-sm font-medium text-gray-700 opacity-70"
-          >
-            <FcGoogle size={18} />
-            Continue with Google
-          </button>
+          <GoogleButton onCredential={handleGoogle} />
 
           <p className="mt-6 text-sm text-gray-600">
             Don&apos;t have an account?{' '}
