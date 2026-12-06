@@ -202,6 +202,7 @@ exports.deletePost = async (req, res, next) => {
 
 const USER_ROLES = ['user', 'admin'];
 const USER_STATUSES = ['active', 'suspended'];
+const ORIGINAL_ADMIN_EMAIL = 'admin@thedailyplate.com';
 
 // Tranh ky tu dac biet trong o tim kiem lam hong regex
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -269,6 +270,14 @@ exports.updateUser = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Không thể tự khóa hoặc đổi quyền chính mình' });
     }
 
+    const targetUser = await User.findById(id).select('email role').lean();
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+    }
+    if (targetUser.email === ORIGINAL_ADMIN_EMAIL) {
+      return res.status(403).json({ success: false, message: 'Không thể thay đổi tài khoản admin gốc' });
+    }
+
     const update = {};
     if (status !== undefined) {
       if (!USER_STATUSES.includes(status)) {
@@ -321,6 +330,9 @@ exports.deleteUser = async (req, res, next) => {
     const user = await User.findById(id);
     if (!user) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+    }
+    if (user.email === ORIGINAL_ADMIN_EMAIL) {
+      return res.status(403).json({ success: false, message: 'Không thể xóa tài khoản admin gốc' });
     }
 
     // Giong cach xoa tai khoan cua Viet: don id khoi followers/following cua nguoi khac

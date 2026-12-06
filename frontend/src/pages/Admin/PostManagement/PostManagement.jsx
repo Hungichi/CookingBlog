@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { FiEye, FiEyeOff, FiTrash2 } from "react-icons/fi";
+import { FiEyeOff, FiTrash2, FiEye } from "react-icons/fi";
 import DataTable from "../../../components/admin/DataTable";
 import StatusBadge from "../../../components/admin/StatusBadge";
 import FilterTabs from "../../../components/admin/FilterTabs";
@@ -90,10 +90,6 @@ export default function PostManagement() {
     }
   };
 
-  const viewPost = (post) => {
-    // TODO: chuyen toi trang chi tiet bai viet khi co route, vd navigate(`/posts/${post.id}`)
-    console.log("View post", post.id);
-  };
 
   const columns = [
     { key: "title", label: "Title" },
@@ -115,10 +111,6 @@ export default function PostManagement() {
       label: "Actions",
       render: (p) => (
         <div className="flex items-center gap-3">
-          <button type="button" title="Xem" onClick={() => viewPost(p)}
-            className="text-gray-500 hover:text-gray-800">
-            <FiEye />
-          </button>
           <button type="button" title={p.status === "hidden" ? "Hiện lại" : "Ẩn"}
             onClick={() => toggleHidden(p)}
             className="text-gray-500 hover:text-gray-800">

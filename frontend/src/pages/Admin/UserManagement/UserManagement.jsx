@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { FiSearch, FiEye, FiSlash, FiCheckCircle, FiTrash2 } from "react-icons/fi";
+import { FiSearch, FiSlash, FiCheckCircle, FiTrash2, FiShield } from "react-icons/fi";
+import { useAuth } from "../../../context/AuthContext";
 import DataTable from "../../../components/admin/DataTable";
 import StatusBadge from "../../../components/admin/StatusBadge";
 import {
@@ -20,7 +21,10 @@ const formatDate = (d) =>
 // DataTable dung row.id lam key, backend tra ve _id
 const toRow = (u) => ({ ...u, id: u._id });
 
+const ORIGINAL_ADMIN_EMAIL = 'admin@thedailyplate.com';
+
 export default function UserManagement() {
+  const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const [keyword, setKeyword] = useState("");
   const [search, setSearch] = useState(""); // tu khoa da "chot" de goi API
@@ -99,11 +103,6 @@ export default function UserManagement() {
     }
   };
 
-  const viewUser = (user) => {
-    // TODO: chuyen toi trang profile khi co route, vd navigate(`/users/${user.id}`)
-    console.log("View user", user.id);
-  };
-
   const columns = [
     {
       key: "username",
@@ -129,18 +128,30 @@ export default function UserManagement() {
     {
       key: "role",
       label: "Role",
-      render: (u) => (
-        <select
-          value={u.role}
-          onChange={(e) => changeRole(u, e.target.value)}
-          className={`rounded-md border px-2 py-1 text-xs outline-none focus:border-gray-400 ${
-            u.role === "admin" ? "border-gray-800 bg-gray-800 font-semibold text-white" : "bg-white"
-          }`}
-        >
-          <option value="user">User</option>
-          <option value="admin">Admin</option>
-        </select>
-      ),
+      render: (u) => {
+        const isOriginal = u.email === ORIGINAL_ADMIN_EMAIL;
+        const isSelf = u.id === me?.id;
+        if (isOriginal) {
+          return (
+            <span className="inline-flex items-center gap-1 rounded-md border border-gray-800 bg-gray-800 px-2 py-1 text-xs font-semibold text-white">
+              <FiShield size={12} /> Admin
+            </span>
+          );
+        }
+        return (
+          <select
+            value={u.role}
+            onChange={(e) => changeRole(u, e.target.value)}
+            disabled={isSelf}
+            className={`rounded-md border px-2 py-1 text-xs outline-none focus:border-gray-400 ${
+              u.role === "admin" ? "border-gray-800 bg-gray-800 font-semibold text-white" : "bg-white"
+            } ${isSelf ? "cursor-not-allowed opacity-50" : ""}`}
+          >
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+        );
+      },
     },
     { key: "postsCount", label: "Posts" },
     {
@@ -156,24 +167,33 @@ export default function UserManagement() {
     {
       key: "actions",
       label: "Actions",
-      render: (u) => (
-        <div className="flex items-center gap-3 text-gray-500">
-          <button type="button" title="Xem" onClick={() => viewUser(u)} className="hover:text-gray-900">
-            <FiEye size={16} />
-          </button>
-          <button
-            type="button"
-            title={u.status === "suspended" ? "Mở khóa" : "Khóa"}
-            onClick={() => toggleStatus(u)}
-            className={u.status === "suspended" ? "text-green-600 hover:text-green-700" : "hover:text-gray-900"}
-          >
-            {u.status === "suspended" ? <FiCheckCircle size={16} /> : <FiSlash size={16} />}
-          </button>
-          <button type="button" title="Xóa" onClick={() => removeUser(u)} className="text-red-500 hover:text-red-700">
-            <FiTrash2 size={16} />
-          </button>
-        </div>
-      ),
+      render: (u) => {
+        const isOriginal = u.email === ORIGINAL_ADMIN_EMAIL;
+        const isSelf = u.id === me?.id;
+        const isProtected = isOriginal || isSelf;
+        return (
+          <div className="flex items-center gap-3 text-gray-500">
+            <button
+              type="button"
+              title={isProtected ? "Không thể thay đổi" : u.status === "suspended" ? "Mở khóa" : "Khóa"}
+              onClick={() => !isProtected && toggleStatus(u)}
+              disabled={isProtected}
+              className={isProtected ? "cursor-not-allowed opacity-30" : u.status === "suspended" ? "text-green-600 hover:text-green-700" : "hover:text-gray-900"}
+            >
+              {u.status === "suspended" ? <FiCheckCircle size={16} /> : <FiSlash size={16} />}
+            </button>
+            <button
+              type="button"
+              title={isProtected ? "Không thể xóa" : "Xóa"}
+              onClick={() => !isProtected && removeUser(u)}
+              disabled={isProtected}
+              className={isProtected ? "cursor-not-allowed opacity-30" : "text-red-500 hover:text-red-700"}
+            >
+              <FiTrash2 size={16} />
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
