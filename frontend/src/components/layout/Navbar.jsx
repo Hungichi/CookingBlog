@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   FiMenu, FiX, FiSearch, FiBell, FiPlus, FiBookmark,
   FiUser, FiEdit2, FiLogOut, FiGrid,
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 const navLinks = [
   { to: '/', label: 'Home' },
@@ -29,9 +30,28 @@ function UserAvatar({ user, size = 'h-9 w-9' }) {
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const menuRef = useRef(null);
   const { user, isLoggedIn, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const fetchUnread = useCallback(() => {
+    if (!isLoggedIn) return;
+    api.get('/notifications/unread-count').then((res) => {
+      setUnreadCount(res.data.count || 0);
+    }).catch(() => {});
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 30000);
+    return () => clearInterval(interval);
+  }, [fetchUnread]);
+
+  useEffect(() => {
+    if (location.pathname === '/notifications') setUnreadCount(0);
+  }, [location.pathname]);
 
   // Đóng menu avatar khi bấm ra ngoài hoặc nhấn Esc
   useEffect(() => {
@@ -100,8 +120,13 @@ export default function Navbar() {
                 <Link to="/saved" className="text-gray-500 hover:text-primary transition-colors">
                   <FiBookmark size={20} />
                 </Link>
-                <Link to="/notifications" className="text-gray-500 hover:text-primary transition-colors">
+                <Link to="/notifications" className="relative text-gray-500 hover:text-primary transition-colors">
                   <FiBell size={20} />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold px-1 leading-none">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
                 </Link>
                 <Link
                   to="/create"
@@ -201,8 +226,13 @@ export default function Navbar() {
               <Link to="/saved" onClick={() => setMobileOpen(false)} className="block py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
                 Saved Posts
               </Link>
-              <Link to="/notifications" onClick={() => setMobileOpen(false)} className="block py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
+              <Link to="/notifications" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
                 Notifications
+                {unreadCount > 0 && (
+                  <span className="min-w-[20px] h-5 flex items-center justify-center rounded-full bg-red-500 text-white text-[11px] font-bold px-1.5">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
               </Link>
               <Link to={`/profile/${user.id}`} onClick={() => setMobileOpen(false)} className="block py-3 text-sm font-medium text-gray-600 border-b border-cream-dark">
                 My Profile

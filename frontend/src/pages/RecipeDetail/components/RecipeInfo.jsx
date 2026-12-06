@@ -60,7 +60,7 @@ export default function RecipeInfo({ post, isAuthor, rating, liked, likesCount, 
         <p className="hidden lg:block text-[15px] leading-[1.6] text-[#6B6560]">{post.description}</p>
       )}
 
-      <div className="flex items-center gap-2 lg:gap-3">
+      <Link to={`/profile/${author._id || author.id}`} className="flex items-center gap-2 lg:gap-3 group/author">
         {author.avatar ? (
           <img src={author.avatar} alt={authorName} className="w-8 h-8 lg:w-11 lg:h-11 rounded-full object-cover" />
         ) : (
@@ -69,7 +69,7 @@ export default function RecipeInfo({ post, isAuthor, rating, liked, likesCount, 
           </span>
         )}
         <div className="flex items-center gap-2 lg:flex-col lg:items-start lg:gap-0.5">
-          <span className="text-sm lg:text-[15px] font-medium lg:font-semibold text-[#252525]">{authorName}</span>
+          <span className="text-sm lg:text-[15px] font-medium lg:font-semibold text-[#252525] group-hover/author:text-[#A94F36] transition-colors">{authorName}</span>
           {date && (
             <span className="text-[13px] lg:text-xs text-[#9B9490]">
               <span className="lg:hidden">· {date}</span>
@@ -77,7 +77,7 @@ export default function RecipeInfo({ post, isAuthor, rating, liked, likesCount, 
             </span>
           )}
         </div>
-      </div>
+      </Link>
 
       <RatingStars
         avg={rating ? rating.avg : post.ratingAvg}

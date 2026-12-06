@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import CommentForm from './CommentForm';
 import { formatRelativeTime } from '../../../utils/post';
 import api from '../../../services/api';
@@ -82,12 +83,14 @@ export default function CommentItem({ comment, rootId, currentUserId, onReply, o
 
   return (
     <article id={`comment-${comment._id}`} className={`flex ${isReply ? 'gap-2.5 pt-3' : 'gap-3'}`}>
-      <Avatar user={author} size={isReply ? 'sm' : 'md'} />
+      <Link to={`/profile/${author._id}`} className="shrink-0">
+        <Avatar user={author} size={isReply ? 'sm' : 'md'} />
+      </Link>
       <div className={`flex-1 min-w-0 flex flex-col ${isReply ? 'gap-1.5' : 'gap-2'}`}>
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className={`font-semibold text-[#252525] ${isReply ? 'text-[13px]' : 'text-sm'}`}>
+          <Link to={`/profile/${author._id}`} className={`font-semibold text-[#252525] hover:text-[#A94F36] transition-colors ${isReply ? 'text-[13px]' : 'text-sm'}`}>
             {author.username || 'Unknown'}
-          </span>
+          </Link>
           <time dateTime={comment.createdAt} className={`text-[#9B9490] ${isReply ? 'text-[11px]' : 'text-xs'}`}>
             {formatRelativeTime(comment.createdAt)}
             {edited && ' · edited'}

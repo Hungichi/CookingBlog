@@ -41,6 +41,7 @@ export default function FoodStoryDetailPage() {
   if (post.type === 'recipe') return <Navigate to={`/recipe/${post._id}`} replace />;
 
   const authorName = post.author?.username || 'Unknown';
+  const authorId = post.author?._id || post.author;
 
   return (
     <div className="bg-[#F7F2E8] font-['DM_Sans',sans-serif]">
@@ -61,7 +62,7 @@ export default function FoodStoryDetailPage() {
         </h1>
 
         <div className="flex flex-wrap items-center justify-center gap-2 lg:gap-4 text-[13px] lg:text-sm text-[#9B9490]">
-          <span className="flex items-center gap-1.5 lg:gap-2">
+          <Link to={`/profile/${authorId}`} className="flex items-center gap-1.5 lg:gap-2 group/author">
             {post.author?.avatar ? (
               <img src={post.author.avatar} alt={authorName} className="w-7 h-7 lg:w-9 lg:h-9 rounded-full object-cover" />
             ) : (
@@ -69,8 +70,8 @@ export default function FoodStoryDetailPage() {
                 {authorName.charAt(0)}
               </span>
             )}
-            <span className="font-semibold text-[#252525]">{authorName}</span>
-          </span>
+            <span className="font-semibold text-[#252525] group-hover/author:text-[#A94F36] transition-colors">{authorName}</span>
+          </Link>
           <Dot />
           <span className="lg:hidden">{formatPostDate(post.createdAt)}</span>
           <span className="hidden lg:inline">{formatPostDate(post.createdAt, 'long')}</span>
