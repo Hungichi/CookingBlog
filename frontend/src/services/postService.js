@@ -29,15 +29,32 @@ export async function deletePost(id) {
 }
 
 export async function uploadPostImages(files, onProgress) {
-  const formData = new FormData();
-  files.forEach((file) => formData.append('images', file));
-  const { data } = await api.post('/posts/images', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    onUploadProgress: (event) => {
-      if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100));
-    },
+  const CLOUD_NAME = 'db2tkeysb';
+  const PRESET = 'ahsjhaad';
+  const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
+
+  const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+  let loadedMap = new Array(files.length).fill(0);
+
+  const uploads = files.map((file, i) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', PRESET);
+    fd.append('folder', 'cooking-blog/posts');
+
+    return fetch(url, { method: 'POST', body: fd })
+      .then((res) => res.json())
+      .then((data) => {
+        loadedMap[i] = file.size;
+        if (onProgress && totalSize) {
+          onProgress(Math.round((loadedMap.reduce((a, b) => a + b, 0) / totalSize) * 100));
+        }
+        if (data.error) throw new Error(data.error.message);
+        return data.secure_url;
+      });
   });
-  return data.data.map((item) => item.url);
+
+  return Promise.all(uploads);
 }
 
 export async function getCategories() {

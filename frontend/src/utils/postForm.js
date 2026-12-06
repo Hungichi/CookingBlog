@@ -61,7 +61,11 @@ export function postToForm(post) {
   };
 }
 
-const toNumber = (value) => (value === '' || value === null || value === undefined ? undefined : Number(value));
+const toNumber = (value) => {
+  if (value === '' || value === null || value === undefined) return undefined;
+  const n = Number(value);
+  return Number.isNaN(n) ? undefined : n;
+};
 
 export function normalizeTags(list) {
   const tags = list.map((tag) => tag.trim().toLowerCase().slice(0, MAX_TAG_LENGTH)).filter(Boolean);

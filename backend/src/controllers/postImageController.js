@@ -37,6 +37,10 @@ exports.uploadImages = async (req, res, next) => {
 
     return res.status(201).json({ success: true, data });
   } catch (err) {
-    next(err);
+    console.error('Image upload error:', err.message, err.http_code || '');
+    return res.status(err.http_code || 500).json({
+      success: false,
+      message: err.message || 'Image upload failed',
+    });
   }
 };

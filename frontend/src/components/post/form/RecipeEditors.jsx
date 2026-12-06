@@ -37,7 +37,12 @@ export function IngredientsEditor({ items, onChange, error }) {
               step="any"
               inputMode="decimal"
               value={item.quantity}
-              onChange={(e) => update(item.key, 'quantity', e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === '') { update(item.key, 'quantity', ''); return; }
+                const n = parseFloat(v);
+                if (!Number.isNaN(n) && n >= 0) update(item.key, 'quantity', n);
+              }}
               placeholder="Qty"
               aria-label={`Ingredient ${index + 1} quantity`}
               className={inputClass(false, `w-16 lg:w-20 shrink-0 px-3 py-2 lg:py-2.5 ${NO_SPINNER}`)}
