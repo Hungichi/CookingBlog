@@ -55,6 +55,7 @@ function notFoundResponse(res) {
   return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
 }
 
+// GET /api/posts — list published posts with filters (type, search, category, difficulty, tag, author)
 exports.list = async (req, res, next) => {
   try {
     //Thêm bộ lọc author
@@ -126,6 +127,7 @@ exports.list = async (req, res, next) => {
   }
 };
 
+// GET /api/posts/:id — get single post, increments view count, hides drafts from non-owners
 exports.getById = async (req, res, next) => {
   try {
     const post = await Post.findById(req.params.id)
@@ -147,6 +149,7 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+// GET /api/posts/featured — get up to 4 featured posts for homepage hero section
 exports.featured = async (req, res, next) => {
   try {
     const posts = await Post.find({ status: 'published', featured: true })

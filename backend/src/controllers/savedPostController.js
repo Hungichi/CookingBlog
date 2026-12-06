@@ -1,6 +1,7 @@
 const SavedPost = require('../models/SavedPost');
 const Post = require('../models/Post');
 
+// POST /api/posts/:postId/save — toggle bookmark on a post
 exports.toggle = async (req, res, next) => {
   try {
     const { postId } = req.params;
@@ -25,6 +26,7 @@ exports.toggle = async (req, res, next) => {
   }
 };
 
+// GET /api/posts/:postId/save — check if current user saved this post
 exports.status = async (req, res, next) => {
   try {
     const { postId } = req.params;
@@ -37,6 +39,7 @@ exports.status = async (req, res, next) => {
   }
 };
 
+// GET /api/posts/saved — list all bookmarked posts for current user (paginated)
 exports.list = async (req, res, next) => {
   try {
     const userId = req.user._id;

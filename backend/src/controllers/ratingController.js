@@ -1,6 +1,7 @@
 const Rating = require('../models/Rating');
 const Post = require('../models/Post');
 
+// POST /api/posts/:postId/rate — submit or update a rating (1-5), recalculates post average
 exports.rate = async (req, res, next) => {
   try {
     const { postId } = req.params;
@@ -43,6 +44,7 @@ exports.rate = async (req, res, next) => {
   }
 };
 
+// GET /api/posts/:postId/rate — get current user's rating for this post
 exports.getUserRating = async (req, res, next) => {
   try {
     const { postId } = req.params;

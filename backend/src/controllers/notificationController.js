@@ -1,5 +1,6 @@
 const Notification = require('../models/Notification');
 
+// GET /api/notifications — list notifications for current user with unread count (paginated)
 exports.list = async (req, res, next) => {
   try {
     const userId = req.user._id;
@@ -30,6 +31,7 @@ exports.list = async (req, res, next) => {
   }
 };
 
+// PUT /api/notifications/:notificationId/read — mark a single notification as read
 exports.markRead = async (req, res, next) => {
   try {
     const { notificationId } = req.params;
@@ -51,6 +53,7 @@ exports.markRead = async (req, res, next) => {
   }
 };
 
+// PUT /api/notifications/read-all — mark all notifications as read
 exports.markAllRead = async (req, res, next) => {
   try {
     await Notification.updateMany(
@@ -64,6 +67,7 @@ exports.markAllRead = async (req, res, next) => {
   }
 };
 
+// GET /api/notifications/unread-count — get number of unread notifications
 exports.unreadCount = async (req, res, next) => {
   try {
     const count = await Notification.countDocuments({

@@ -2,6 +2,7 @@ const Comment = require('../models/Comment');
 const Post = require('../models/Post');
 const Notification = require('../models/Notification');
 
+// POST /api/posts/:postId/comments — create comment or reply, notifies post author or parent comment author
 exports.create = async (req, res, next) => {
   try {
     const { postId } = req.params;
@@ -57,6 +58,7 @@ exports.create = async (req, res, next) => {
   }
 };
 
+// GET /api/posts/:postId/comments — list top-level comments with their replies (paginated)
 exports.list = async (req, res, next) => {
   try {
     const { postId } = req.params;
@@ -101,6 +103,7 @@ exports.list = async (req, res, next) => {
   }
 };
 
+// PUT /api/posts/comments/:commentId — edit comment content (owner only)
 exports.update = async (req, res, next) => {
   try {
     const { commentId } = req.params;
@@ -125,6 +128,7 @@ exports.update = async (req, res, next) => {
   }
 };
 
+// DELETE /api/posts/comments/:commentId — delete comment + its replies, updates commentsCount
 exports.remove = async (req, res, next) => {
   try {
     const { commentId } = req.params;

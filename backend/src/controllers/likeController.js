@@ -2,6 +2,7 @@ const Like = require('../models/Like');
 const Post = require('../models/Post');
 const Notification = require('../models/Notification');
 
+// POST /api/posts/:postId/like — toggle like on a post, creates notification for author
 exports.toggle = async (req, res, next) => {
   try {
     const { postId } = req.params;
@@ -38,6 +39,7 @@ exports.toggle = async (req, res, next) => {
   }
 };
 
+// GET /api/posts/:postId/like — check if current user liked this post
 exports.status = async (req, res, next) => {
   try {
     const { postId } = req.params;

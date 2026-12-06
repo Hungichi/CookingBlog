@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getLikeStatus, getPost, getSaveStatus, toggleLike, toggleSave } from '../services/postService';
 import { useAuth } from '../context/AuthContext';
 
+// Custom hook: fetches a single post and provides like/save/share actions
 export default function usePostDetail(id) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -17,6 +18,7 @@ export default function usePostDetail(id) {
   const [reloadKey, setReloadKey] = useState(0);
   const busy = useRef(false);
 
+  // Fetch post data when id changes; abort on unmount
   useEffect(() => {
     const controller = new AbortController();
     setStatus('loading');
@@ -40,6 +42,7 @@ export default function usePostDetail(id) {
     return () => controller.abort();
   }, [id, reloadKey]);
 
+  // Scroll to anchor (e.g. #comments) after post loads
   useEffect(() => {
     if (status !== 'ready' || !location.hash) return;
     const tryScroll = (attempts = 0) => {
@@ -55,18 +58,21 @@ export default function usePostDetail(id) {
     tryScroll();
   }, [status, location.hash]);
 
+  // Once post is loaded and user is logged in, fetch their like/save status
   useEffect(() => {
     if (status !== 'ready' || !post || !localStorage.getItem('token')) return;
     getLikeStatus(post._id).then(setLiked).catch(() => {});
     getSaveStatus(post._id).then(setSaved).catch(() => {});
   }, [status, post]);
 
+  // Redirect to /login if not authenticated; returns true if redirected
   const requireLogin = useCallback(() => {
     if (localStorage.getItem('token')) return false;
     navigate('/login', { state: { from: location.pathname } });
     return true;
   }, [navigate, location.pathname]);
 
+  // Guard: requires login + prevents duplicate calls while one is in-flight
   const runOnce = async (action) => {
     if (requireLogin() || busy.current) return;
     busy.current = true;
@@ -79,6 +85,7 @@ export default function usePostDetail(id) {
     }
   };
 
+  // Toggle like: calls API then syncs liked state and count from server
   const like = () =>
     runOnce(async () => {
       const result = await toggleLike(post._id);
@@ -86,8 +93,10 @@ export default function usePostDetail(id) {
       setLikesCount(Math.max(0, result.likesCount));
     });
 
+  // Toggle save/bookmark: calls API then updates saved state
   const save = () => runOnce(async () => setSaved(await toggleSave(post._id)));
 
+  // Share: uses native share API on mobile, or copies URL to clipboard
   const share = async () => {
     const url = window.location.href;
     if (navigator.share) {

@@ -7,6 +7,7 @@ const { REPORT_TARGETS, REPORT_STATUSES } = require('../models/Report');
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
+// POST /api/reports — user reports a Post/Comment/User with a reason (duplicate = 409)
 exports.createReport = async (req, res, next) => {
   try {
     const { targetType, targetId, reason } = req.body;
@@ -40,6 +41,7 @@ exports.createReport = async (req, res, next) => {
   }
 };
 
+// GET /api/reports — admin lists all reports, filterable by status (paginated)
 exports.listReports = async (req, res, next) => {
   try {
     const { status, page = 1, limit = 20 } = req.query;
@@ -69,6 +71,7 @@ exports.listReports = async (req, res, next) => {
   }
 };
 
+// PUT /api/reports/:id — admin resolves/dismisses a report; if resolved, deletes the reported content
 exports.updateReport = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -132,6 +135,7 @@ exports.updateReport = async (req, res, next) => {
   }
 };
 
+// DELETE /api/reports/:id — admin permanently deletes a report record
 exports.deleteReport = async (req, res, next) => {
   try {
     const { id } = req.params;
