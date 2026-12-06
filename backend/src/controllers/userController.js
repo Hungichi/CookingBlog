@@ -3,6 +3,7 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const Notification = require('../models/Notification');
 const Post = require('../models/Post');
+const { verifyGoogleCredential } = require('../utils/googleVerify');
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
 const BIO_MAX = 200;
@@ -53,10 +54,10 @@ const formatPublicProfile = (user) => ({
 // GET /api/users/me
 const getMyProfile = async (req, res, next) => {
   try {
-    // req.user do middleware protect gan
+    const u = await User.findById(req.user._id).select('+password');
     return res.status(200).json({
       success: true,
-      data: formatPrivateProfile(req.user),
+      data: { ...formatPrivateProfile(u), hasPassword: !!u.password },
     });
   } catch (err) {
     return next(err);
@@ -274,34 +275,41 @@ const unfollowUser = async (req, res, next) => {
 // DELETE /api/users/me
 const deleteMyAccount = async (req, res, next) => {
   try {
-    const { password } = req.body || {};
-
-    if (typeof password !== 'string' || password.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Vui lòng nhập mật khẩu để xác nhận xóa tài khoản',
-      });
-    }
-
-    // req.user không có password (select: false) nên phải lấy lại
+    const { password, credential } = req.body || {};
     const user = await User.findById(req.user._id).select('+password');
     if (!user) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Mật khẩu không đúng' });
+    if (user.password) {
+      if (typeof password !== 'string' || password.length === 0) {
+        return res.status(400).json({ success: false, message: 'Vui lòng nhập mật khẩu để xác nhận xóa tài khoản' });
+      }
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return res.status(401).json({ success: false, message: 'Mật khẩu không đúng' });
+      }
+    } else {
+      // Tài khoản chỉ dùng Google: xác nhận bằng cách đăng nhập lại Google
+      if (typeof credential !== 'string' || !credential) {
+        return res.status(400).json({ success: false, message: 'Vui lòng xác nhận bằng Google để xóa tài khoản' });
+      }
+      let info;
+      try {
+        info = await verifyGoogleCredential(credential);
+      } catch {
+        return res.status(401).json({ success: false, message: 'Google token không hợp lệ' });
+      }
+      if (!info.emailVerified || info.googleId !== user.googleId) {
+        return res.status(401).json({ success: false, message: 'Tài khoản Google không khớp' });
+      }
     }
 
     const id = user._id;
-
-    // Dọn id khỏi danh sách followers/following của người khác
     await User.updateMany(
       { $or: [{ followers: id }, { following: id }] },
       { $pull: { followers: id, following: id } }
     );
-
     await User.deleteOne({ _id: id });
 
     return res.status(200).json({ success: true, message: 'Đã xóa tài khoản' });
