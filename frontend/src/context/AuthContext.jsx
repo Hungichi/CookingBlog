@@ -23,6 +23,15 @@ export function AuthProvider({ children }) {
     return u;
   };
 
+  const loginWithGoogle = async (credential) => {
+    const res = await api.post('/auth/google', { credential });
+    const { token, user: u } = res.data.data;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(u));
+    setUser(u);
+    return u;
+  };
+
   const register = async (data) => {
     await api.post('/auth/register', data);
     return login(data.email, data.password); // tự đăng nhập luôn
@@ -40,7 +49,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, login, register, logout, isLoggedIn: !!user }}>
+    <AuthContext.Provider value={{ user, setUser, login, loginWithGoogle, register, logout, isLoggedIn: !!user }}>
       {children}
     </AuthContext.Provider>
   );
