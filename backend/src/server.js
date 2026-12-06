@@ -36,6 +36,14 @@ app.use(
 
 app.use(express.json({ limit: '10kb' }));
 
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Database connection failed' });
+  }
+});
 
 //route kiem tra server (nen tang deploy hay dung)
 app.get('/', (req, res) => res.send('CookingBlog API running'));

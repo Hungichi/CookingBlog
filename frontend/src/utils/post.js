@@ -13,6 +13,10 @@ export function getPostLink(post) {
   return `${prefix}/${getPostId(post)}`;
 }
 
+export function getEditLink(post) {
+  return `/edit/${getPostId(post)}`;
+}
+
 export function getTotalTime(post) {
   if (typeof post.totalTime === 'number') return post.totalTime;
   return (Number(post.prepTime) || 0) + (Number(post.cookTime) || 0);
@@ -60,6 +64,14 @@ export function formatPostDate(date, month = 'short') {
     day: 'numeric',
     year: 'numeric',
   });
+}
+
+export function formatDateTime(date) {
+  if (!date) return '';
+  const value = new Date(date);
+  const day = value.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const time = value.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${day} at ${time}`;
 }
 
 const RELATIVE_UNITS = [

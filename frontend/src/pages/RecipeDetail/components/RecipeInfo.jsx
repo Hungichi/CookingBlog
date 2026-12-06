@@ -1,10 +1,12 @@
-import { LuTimer, LuFlame, LuUsers, LuSignal, LuHeart, LuBookmark, LuShare2 } from 'react-icons/lu';
+import { Link } from 'react-router-dom';
+import { LuTimer, LuFlame, LuUsers, LuSignal, LuHeart, LuBookmark, LuShare2, LuPencil } from 'react-icons/lu';
 import RatingStars from './RatingStars';
 import {
   DIFFICULTY_LABELS,
   formatDuration,
   formatPostDate,
   formatShortDuration,
+  getEditLink,
 } from '../../../utils/post';
 
 const SHORT_DIFFICULTY = { easy: 'Easy', medium: 'Med', hard: 'Hard' };
@@ -23,26 +25,23 @@ function MetaBox({ icon: Icon, label, shortLabel, value, shortValue }) {
   );
 }
 
+const actionClass = (active) =>
+  `flex-1 lg:flex-none flex items-center justify-center gap-1.5 lg:gap-2 py-2.5 lg:py-3 lg:px-6 rounded-[10px] lg:rounded-full border text-[13px] lg:text-sm font-medium transition-colors ${
+    active
+      ? 'border-[#A94F36] text-[#A94F36] bg-[#F0DDD8]'
+      : 'border-[#E2DDD6] text-[#6B6560] hover:border-[#A94F36] hover:text-[#A94F36]'
+  }`;
+
 function ActionButton({ icon: Icon, active, onClick, children, label }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      aria-label={label}
-      className={`flex-1 lg:flex-none flex items-center justify-center gap-1.5 lg:gap-2 py-2.5 lg:py-3 lg:px-6 rounded-[10px] lg:rounded-full border text-[13px] lg:text-sm font-medium transition-colors ${
-        active
-          ? 'border-[#A94F36] text-[#A94F36] bg-[#F0DDD8]'
-          : 'border-[#E2DDD6] text-[#6B6560] hover:border-[#A94F36] hover:text-[#A94F36]'
-      }`}
-    >
+    <button type="button" onClick={onClick} aria-pressed={active} aria-label={label} className={actionClass(active)}>
       <Icon className="w-4 h-4 lg:w-[18px] lg:h-[18px]" fill={active ? 'currentColor' : 'none'} />
       {children}
     </button>
   );
 }
 
-export default function RecipeInfo({ post, rating, liked, likesCount, saved, shareLabel, onLike, onSave, onShare }) {
+export default function RecipeInfo({ post, isAuthor, rating, liked, likesCount, saved, shareLabel, onLike, onSave, onShare }) {
   const author = post.author || {};
   const authorName = author.username || 'Unknown';
   const date = formatPostDate(post.createdAt);
@@ -111,6 +110,12 @@ export default function RecipeInfo({ post, rating, liked, likesCount, saved, sha
         <ActionButton icon={LuShare2} onClick={onShare} label="Share recipe">
           {shareLabel}
         </ActionButton>
+        {isAuthor && (
+          <Link to={getEditLink(post)} aria-label="Edit recipe" className={actionClass(false)}>
+            <LuPencil className="w-4 h-4 lg:w-[18px] lg:h-[18px]" />
+            Edit
+          </Link>
+        )}
       </div>
     </div>
   );

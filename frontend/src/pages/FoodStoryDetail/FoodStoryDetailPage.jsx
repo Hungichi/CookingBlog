@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { LuBookmark, LuHeart, LuPencil, LuShare2 } from 'react-icons/lu';
 import PostPageStatus from '../../components/post/PostPageStatus';
+import PostStatusNotice from '../../components/post/PostStatusNotice';
 import StoryContent from '../../components/post/StoryContent';
 import usePostDetail from '../../hooks/usePostDetail';
-import { useAuth } from '../../context/AuthContext';
-import { estimateReadingTime, formatPostDate, parseStoryContent } from '../../utils/post';
+import { estimateReadingTime, formatPostDate, getEditLink, parseStoryContent } from '../../utils/post';
 
 function Dot() {
   return <span aria-hidden="true">·</span>;
@@ -29,8 +29,7 @@ function StoryAction({ icon: Icon, active, onClick, label, children }) {
 
 export default function FoodStoryDetailPage() {
   const { id } = useParams();
-  const { user: me } = useAuth();
-  const { post, status, retry, liked, likesCount, saved, shareLabel, like, save, share } = usePostDetail(id);
+  const { post, isAuthor, status, retry, liked, likesCount, saved, shareLabel, like, save, share } = usePostDetail(id);
 
   const blocks = useMemo(() => parseStoryContent(post?.content), [post?.content]);
   const readingTime = useMemo(
@@ -42,11 +41,12 @@ export default function FoodStoryDetailPage() {
   if (post.type === 'recipe') return <Navigate to={`/recipe/${post._id}`} replace />;
 
   const authorName = post.author?.username || 'Unknown';
-  const authorId = post.author?._id || post.author;
-  const isOwner = me && String(me.id) === String(authorId);
 
   return (
     <div className="bg-[#F7F2E8] font-['DM_Sans',sans-serif]">
+      <div className="max-w-[960px] mx-auto">
+        <PostStatusNotice post={post} isAuthor={isAuthor} className="my-4" />
+      </div>
       <div className="h-[240px] lg:h-[480px] bg-[#F0EBE3] overflow-hidden">
         {post.coverImage && <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover" />}
       </div>
@@ -96,9 +96,10 @@ export default function FoodStoryDetailPage() {
           <StoryAction icon={LuShare2} onClick={share} label="Share story">
             {shareLabel}
           </StoryAction>
-          {isOwner && (
-            <Link to={`/edit/${post._id}`} className={storyActionClass(false)}>
-              <LuPencil className="w-[15px] h-[15px] lg:w-4 lg:h-4" /> Edit
+          {isAuthor && (
+            <Link to={getEditLink(post)} aria-label="Edit story" className={storyActionClass(false)}>
+              <LuPencil className="w-[15px] h-[15px] lg:w-4 lg:h-4" />
+              Edit
             </Link>
           )}
         </div>

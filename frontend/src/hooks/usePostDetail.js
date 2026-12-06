@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getLikeStatus, getPost, getSaveStatus, toggleLike, toggleSave } from '../services/postService';
+import { useAuth } from '../context/AuthContext';
 
 export default function usePostDetail(id) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
 
   const [post, setPost] = useState(null);
   const [status, setStatus] = useState('loading');
@@ -105,8 +107,12 @@ export default function usePostDetail(id) {
     }
   };
 
+  const authorId = post?.author?._id || post?.author;
+  const isAuthor = Boolean(user?.id && authorId) && String(authorId) === String(user.id);
+
   return {
     post,
+    isAuthor,
     status,
     retry: () => setReloadKey((k) => k + 1),
     requireLogin,
