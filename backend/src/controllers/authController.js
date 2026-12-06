@@ -3,6 +3,7 @@ const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
+const { verifyGoogleCredential } = require('../utils/googleVerify');
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
@@ -133,6 +134,10 @@ const login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: invalidMsg });
     }
 
+    if (!user.password) {
+      return res.status(401).json({ success: false, message: invalidMsg });
+    }
+
     //so khop password trong db va password user nhap
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
@@ -159,6 +164,7 @@ const login = async (req, res, next) => {
           lastName: user.lastName,
           email: user.email,
           role: user.role,
+          hasPassword: true,
           avatar: user.avatar,
           bio: user.bio,
         },
@@ -294,4 +300,92 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, logout, forgotPassword, resetPassword };
+
+// Sinh username hợp lệ (3-30 ký tự, chỉ chữ, số, _ và .) và chưa ai dùng
+const makeUsername = async (email) => {
+  let base = email.split('@')[0].replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 24);
+  if (base.length < 3) base = `user${base}`;
+  let name = base;
+  while (await User.exists({ username: name })) {
+    name = `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+  }
+  return name;
+};
+
+// POST /api/auth/google   body: { credential }
+const googleLogin = async (req, res, next) => {
+  try {
+    const { credential } = req.body || {};
+    if (typeof credential !== 'string' || !credential) {
+      return res.status(400).json({ success: false, message: 'Thiếu thông tin đăng nhập Google' });
+    }
+
+    let info;
+    try {
+      info = await verifyGoogleCredential(credential);
+    } catch {
+      return res.status(401).json({ success: false, message: 'Google token không hợp lệ' });
+    }
+    // Chỉ tin email đã được Google xác minh, nếu không có thể bị chiếm tài khoản
+    if (!info.email || !info.emailVerified) {
+      return res.status(401).json({ success: false, message: 'Email Google chưa được xác minh' });
+    }
+    const email = info.email.toLowerCase();
+
+    let user = await User.findOne({ $or: [{ googleId: info.googleId }, { email }] }).select(
+      '+password +tokenVersion'
+    );
+
+    if (user) {
+      if (user.googleId && user.googleId !== info.googleId) {
+        return res.status(409).json({ success: false, message: 'Email này đã liên kết với tài khoản Google khác' });
+      }
+      if (user.status === 'suspended') {
+        return res.status(403).json({ success: false, message: 'Tài khoản đã bị khóa' });
+      }
+      // Tự động liên kết: giữ nguyên mật khẩu và dữ liệu cũ
+      if (!user.googleId) {
+        await User.updateOne({ _id: user._id }, { googleId: info.googleId });
+      }
+    } else {
+      user = await User.create({
+        username: await makeUsername(email),
+        email,
+        googleId: info.googleId,
+        firstName: info.firstName.slice(0, 50),
+        lastName: info.lastName.slice(0, 50),
+        avatar: info.picture,
+      });
+    }
+
+    const token = jwt.sign({ id: user._id, tv: user.tokenVersion }, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Đăng nhập thành công',
+      data: {
+        token,
+        user: {
+          id: user._id,
+          username: user.username,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          role: user.role,
+          avatar: user.avatar,
+          bio: user.bio,
+          hasPassword: !!user.password,
+        },
+      },
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ success: false, message: 'Tài khoản đã tồn tại, hãy thử lại' });
+    }
+    return next(err);
+  }
+};
+
+module.exports = { register, login, logout, forgotPassword, resetPassword, googleLogin };

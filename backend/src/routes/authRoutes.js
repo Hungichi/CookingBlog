@@ -2,7 +2,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { protect } = require('../middlewares/authMiddleware');
 const {
-  register, login, logout, forgotPassword, resetPassword,
+  register, login, logout, forgotPassword, resetPassword,googleLogin
 } = require('../controllers/authController');
 
 const router = express.Router();
@@ -49,5 +49,6 @@ router.post('/login', loginLimiter, login);
 router.post('/logout', protect, logout);
 router.post('/forgot-password', forgotLimiter, forgotPassword);
 router.post('/reset-password', forgotLimiter, resetPassword);
+router.post('/google', loginLimiter, googleLogin);
 
 module.exports = router;
