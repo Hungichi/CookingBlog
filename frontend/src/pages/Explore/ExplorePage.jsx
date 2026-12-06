@@ -220,20 +220,20 @@ export default function ExplorePage() {
 
       {/* Filter Bar */}
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-12 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-12 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             <FilterSelect icon={LuLayoutGrid} label="Category" value={categoryId} options={categories.map((c) => ({ value: c._id, label: c.name }))} onChange={(v) => updateParams({ category: v })} />
             <FilterSelect icon={LuGlobe} label="Cuisine" value={cuisine} options={CUISINE_OPTIONS} onChange={(v) => updateParams({ cuisine: v })} />
             <FilterSelect icon={LuTimer} label="Time" value={maxTime} options={TIME_OPTIONS} onChange={(v) => updateParams({ maxTime: v })} />
             <FilterSelect icon={LuSignal} label="Difficulty" value={difficulty} options={DIFFICULTY_OPTIONS} onChange={(v) => updateParams({ difficulty: v })} />
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             {/* Sort */}
             <FilterSelect icon={FiChevronDown} label="Sort" value={sort} options={SORT_OPTIONS} onChange={(v) => updateParams({ sort: v || 'latest' })} />
 
             {/* View Toggle */}
-            <div className="flex">
+            <div className="hidden sm:flex">
               <button
                 onClick={() => setViewMode('grid')}
                 className={`p-2 rounded-l-lg border ${viewMode === 'grid' ? 'bg-primary/10 border-primary/20 text-primary' : 'border-gray-200 text-gray-400 hover:text-gray-600'}`}
