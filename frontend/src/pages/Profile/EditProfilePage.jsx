@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import GoogleButton from '../../components/common/GoogleButton';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
 
@@ -28,7 +29,8 @@ export default function EditProfilePage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [avatarBroken, setAvatarBroken] = useState(false);
-
+  const [hasPassword, setHasPassword] = useState(true);
+  
   const [deletePw, setDeletePw] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -41,6 +43,7 @@ export default function EditProfilePage() {
       .then((res) => {
         const d = res.data.data;
         setEmail(d.email);
+        setHasPassword(d.hasPassword !== false);
         setForm({
           firstName: d.firstName || '',
           lastName: d.lastName || '',
@@ -101,13 +104,11 @@ export default function EditProfilePage() {
     }
   };
 
-  const handleDelete = async (e) => {
-    e.preventDefault();
-    if (!deletePw) return setDeleteError('Please enter your password.');
-    setDeleteError('');
-    setDeleting(true);
-    try {
-      await api.delete('/users/me', { data: { password: deletePw } });
+const doDelete = async (payload) => {
+  setDeleteError('');
+  setDeleting(true);
+  try {
+      await api.delete('/users/me', { data: payload });
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       setUser(null);
@@ -116,8 +117,14 @@ export default function EditProfilePage() {
       setDeleteError(err.response?.data?.message || 'Cannot delete the account. Please try again.');
     } finally {
       setDeleting(false);
-    }
-  };
+  }
+};
+
+const handleDelete = (e) => {
+  e.preventDefault();
+  if (!deletePw) return setDeleteError('Please enter your password.');
+  doDelete({ password: deletePw });
+};
 
   const inputClass =
     'w-full rounded-lg border border-cream-dark bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary';
@@ -217,42 +224,58 @@ export default function EditProfilePage() {
           <p className="mt-1 text-sm text-gray-600">
             This permanently removes your account. This action cannot be undone.
           </p>
-
-          {!showDelete ? (
-            <button
-              type="button"
-              onClick={() => setShowDelete(true)}
-              className="mt-4 rounded-lg border border-red-300 px-5 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50"
-            >
-              Delete my account
-            </button>
-          ) : (
-            <form onSubmit={handleDelete} className="mt-4">
-              {deleteError && (
-                <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{deleteError}</p>
-              )}
-              <label htmlFor="deletePw" className={labelClass}>Enter your password to confirm</label>
-              <input id="deletePw" type="password" value={deletePw}
-                onChange={(e) => setDeletePw(e.target.value)} autoComplete="current-password"
-                className={`${inputClass} mb-3`} />
-              <div className="flex gap-3">
-                <button
-                  type="submit"
-                  disabled={deleting}
-                  className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-                >
-                  {deleting ? 'Deleting...' : 'Permanently delete'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setShowDelete(false); setDeletePw(''); setDeleteError(''); }}
-                  className="rounded-lg border border-cream-dark px-5 py-2.5 text-sm font-medium text-gray-700"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
+{!showDelete ? (
+  <button
+    type="button"
+    onClick={() => setShowDelete(true)}
+    className="mt-4 rounded-lg border border-red-300 px-5 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50"
+  >
+    Delete my account
+  </button>
+) : hasPassword ? (
+  <form onSubmit={handleDelete} className="mt-4">
+    {deleteError && (
+      <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{deleteError}</p>
+    )}
+    <label htmlFor="deletePw" className={labelClass}>Enter your password to confirm</label>
+    <input id="deletePw" type="password" value={deletePw}
+      onChange={(e) => setDeletePw(e.target.value)} autoComplete="current-password"
+      className={`${inputClass} mb-3`} />
+    <div className="flex gap-3">
+      <button
+        type="submit"
+        disabled={deleting}
+        className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+      >
+        {deleting ? 'Deleting...' : 'Permanently delete'}
+      </button>
+      <button
+        type="button"
+        onClick={() => { setShowDelete(false); setDeletePw(''); setDeleteError(''); }}
+        className="rounded-lg border border-cream-dark px-5 py-2.5 text-sm font-medium text-gray-700"
+      >
+        Cancel
+      </button>
+    </div>
+  </form>
+) : (
+  <div className="mt-4">
+    {deleteError && (
+      <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{deleteError}</p>
+    )}
+    <p className="mb-3 text-sm text-gray-600">
+      Your account has no password. Confirm with the same Google account to delete it.
+    </p>
+    <GoogleButton onCredential={(c) => doDelete({ credential: c })} text="signin_with" />
+    <button
+      type="button"
+      onClick={() => { setShowDelete(false); setDeleteError(''); }}
+      className="mt-3 rounded-lg border border-cream-dark px-5 py-2.5 text-sm font-medium text-gray-700"
+    >
+      Cancel
+    </button>
+  </div>
+)} 
         </div>
       </div>
     </div>
