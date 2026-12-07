@@ -1,22 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { FiArrowLeft } from 'react-icons/fi';
+import { FiArrowLeft, FiCamera } from 'react-icons/fi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import GoogleButton from '../../components/common/GoogleButton';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,30}$/;
-
-const isValidUrl = (v) => {
-  if (v === '') return true;
-  if (v.length > 500) return false;
-  try {
-    const u = new URL(v);
-    return u.protocol === 'http:' || u.protocol === 'https:';
-  } catch {
-    return false;
-  }
-};
+const CLOUD_NAME = 'db2tkeysb';
+const UPLOAD_PRESET = 'ahsjhaad';
 
 export default function EditProfilePage() {
   const { user, setUser, isLoggedIn } = useAuth();
@@ -29,6 +20,8 @@ export default function EditProfilePage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [avatarBroken, setAvatarBroken] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef(null);
   const [hasPassword, setHasPassword] = useState(true);
   
   const [deletePw, setDeletePw] = useState('');
@@ -66,13 +59,37 @@ export default function EditProfilePage() {
     setSuccess('');
   };
 
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return setError('Please select an image file.');
+    if (file.size > 5 * 1024 * 1024) return setError('Image must be under 5MB.');
+    setError('');
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('upload_preset', UPLOAD_PRESET);
+      fd.append('folder', 'cooking-blog/avatars');
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      setForm((prev) => ({ ...prev, avatar: data.secure_url }));
+      setAvatarBroken(false);
+    } catch (err) {
+      setError(err.message || 'Avatar upload failed.');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
   const validate = () => {
     if (!USERNAME_REGEX.test(form.username.trim()))
       return 'Username must be 3-30 characters: letters, numbers, _ and . only.';
     if (form.firstName.trim().length > 50 || form.lastName.trim().length > 50)
       return 'Names can be at most 50 characters.';
     if (form.bio.trim().length > 200) return 'Bio can be at most 200 characters.';
-    if (!isValidUrl(form.avatar.trim())) return 'Avatar must be a valid http(s) link.';
     return '';
   };
 
@@ -155,23 +172,48 @@ const handleDelete = (e) => {
 
           {/* Avatar */}
           <div className="mb-6 flex items-center gap-4">
-            {showImg ? (
-              <img
-                src={form.avatar.trim()}
-                alt="Avatar preview"
-                onError={() => setAvatarBroken(true)}
-                className="h-20 w-20 rounded-full object-cover"
-              />
-            ) : (
-              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-secondary font-heading text-3xl font-bold text-white">
-                {initial}
-              </span>
-            )}
+            <div className="relative">
+              {showImg ? (
+                <img
+                  src={form.avatar.trim()}
+                  alt="Avatar preview"
+                  onError={() => setAvatarBroken(true)}
+                  className="h-20 w-20 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-20 w-20 items-center justify-center rounded-full bg-secondary font-heading text-3xl font-bold text-white">
+                  {initial}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading}
+                className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white shadow-md hover:bg-primary-dark disabled:opacity-60 transition-colors"
+              >
+                <FiCamera size={14} />
+              </button>
+              <input ref={fileRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+            </div>
             <div className="flex-1">
-              <label htmlFor="avatar" className={labelClass}>Avatar link</label>
-              <input id="avatar" name="avatar" value={form.avatar} onChange={handleChange}
-                placeholder="https://example.com/photo.jpg" maxLength={500} className={inputClass} />
-              {avatarBroken && <p className="mt-1 text-xs text-red-600">This image could not be loaded.</p>}
+              <p className={labelClass}>Profile photo</p>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading}
+                className="text-sm font-medium text-primary hover:underline disabled:opacity-60"
+              >
+                {uploading ? 'Uploading...' : 'Upload new photo'}
+              </button>
+              {form.avatar && (
+                <button
+                  type="button"
+                  onClick={() => { setForm((prev) => ({ ...prev, avatar: '' })); setAvatarBroken(false); }}
+                  className="ml-3 text-sm text-red-500 hover:underline"
+                >
+                  Remove
+                </button>
+              )}
             </div>
           </div>
 
