@@ -142,12 +142,6 @@ exports.sendMessage = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Không thể nhắn cho chính mình' });
     }
 
-    // Check that the sender follows the recipient
-    const me = await User.findById(req.user._id).select('following').lean();
-    if (!me.following.some((fid) => fid.toString() === userId)) {
-      return res.status(403).json({ success: false, message: 'Bạn chỉ có thể nhắn tin cho người bạn đang theo dõi' });
-    }
-
     const target = await User.findById(userId).select('_id');
     if (!target) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
