@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { FiGrid, FiUsers, FiFileText, FiMessageSquare, FiFlag, FiLogOut } from "react-icons/fi";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { FiGrid, FiUsers, FiFileText, FiMessageSquare, FiFlag, FiLogOut, FiHome } from "react-icons/fi";
 import { LuChefHat } from "react-icons/lu";
 import { useAuth } from "../../context/AuthContext";
 
@@ -50,6 +50,14 @@ const handleLogout = async () => {
         </nav>
 
         <div className="my-4 border-t border-neutral-700" />
+
+        <Link
+          to="/"
+          className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-400 transition-colors hover:bg-neutral-800 hover:text-gray-200"
+        >
+          <FiHome size={18} />
+          Back to Homepage
+        </Link>
 
         <button
           type="button"
