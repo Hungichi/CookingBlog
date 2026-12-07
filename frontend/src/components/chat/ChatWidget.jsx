@@ -152,11 +152,20 @@ export default function ChatWidget() {
     }
   }, [messages.length, activeChat, scrollToBottom]);
 
+  // ===== SOCKET: LANG NGHE TIN NHAN REAL-TIME =====
+  // Khi backend emit "new_message" (tu chatController.sendMessage),
+  // event toi day voi data { _id, sender, content, createdAt, senderInfo }.
+  //
+  // 2 truong hop:
+  //   1. Dang mo chat voi nguoi gui → hien tin nhan ngay + tu dong mark read
+  //   2. Khong mo chat → badge +1, cap nhat conversation list (day len dau)
   useEffect(() => {
     if (!on) return;
     return on('new_message', (msg) => {
       if (activeChat && String(msg.sender) === String(activeChat.userId)) {
+        // Truong hop 1: dang chat voi nguoi nay → them tin nhan vao man hinh
         setMessages((prev) => [...prev, msg]);
+        // Tu dong danh dau da doc vi user dang xem conversation nay
         api.put(`/chat/${activeChat.userId}/read`).catch(() => {});
       } else {
         setUnreadTotal((t) => t + 1);

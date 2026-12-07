@@ -86,8 +86,14 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
+// ==================== WEBSOCKET / SOCKET.IO ====================
+// Tao HTTP server tu Express app de Socket.IO co the "upgrade" ket noi HTTP thanh WebSocket.
+// Vercel serverless KHONG ho tro WebSocket (function song roi chet), nen can deploy len
+// Render.com hoac platform chay Node process lien tuc de WebSocket hoat dong.
 const server = http.createServer(app);
 
+// Khoi tao Socket.IO server, gan vao HTTP server.
+// CORS cho phep frontend ket noi toi socket server.
 const io = new Server(server, {
   cors: {
     origin: (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim()),
@@ -95,9 +101,13 @@ const io = new Server(server, {
   },
 });
 
+// Luu instance io vao app de cac controller (chat, like, comment, follow)
+// co the lay ra bang req.app.get('io') va emit event toi client.
 app.set('io', io);
 
-// Socket.IO authentication middleware
+// Middleware xac thuc Socket.IO: moi ket noi WebSocket phai gui JWT token
+// trong handshake. Neu token hop le, gan userId vao socket de dung sau nay.
+// Luong: Frontend gui { auth: { token } } khi connect → middleware nay verify → cho phep/tu choi.
 io.use((socket, next) => {
   const token = socket.handshake.auth?.token;
   if (!token) return next(new Error('Authentication required'));
@@ -110,6 +120,10 @@ io.use((socket, next) => {
   }
 });
 
+// Khi client ket noi thanh cong, cho socket vao "room" rieng cua user do.
+// Room la "user:<userId>" — khi can gui tin nhan/thong bao cho user nao,
+// chi can goi io.to("user:<userId>").emit(...) la chi user do nhan duoc.
+// Neu user mo nhieu tab → nhieu socket cung vao 1 room → tat ca tab deu nhan.
 io.on('connection', (socket) => {
   socket.join(`user:${socket.userId}`);
 
@@ -118,6 +132,9 @@ io.on('connection', (socket) => {
   });
 });
 
+// Chi chay server.listen() khi file nay duoc chay truc tiep (node src/server.js),
+// khong chay khi bi import boi Vercel serverless handler (require.main !== module).
+// Tren Render.com: node src/server.js → require.main === module = true → server chay lien tuc → WebSocket hoat dong.
 if (require.main === module) {
   connectDB().then(() => {
     server.listen(PORT, () => console.log(`Server running on port ${PORT}`));

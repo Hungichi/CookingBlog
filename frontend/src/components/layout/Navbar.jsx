@@ -45,12 +45,18 @@ export default function Navbar() {
     }).catch(() => {});
   }, [isLoggedIn]);
 
+  // Polling fallback: goi API dem thong bao chua doc moi 30 giay
+  // Phong truong hop WebSocket mat ket noi, van co du lieu gan dung
   useEffect(() => {
     fetchUnread();
     const interval = setInterval(fetchUnread, 30000);
     return () => clearInterval(interval);
   }, [fetchUnread]);
 
+  // ===== SOCKET: LANG NGHE THONG BAO REAL-TIME =====
+  // Khi backend emit "new_notification" (tu emitNotification.js),
+  // event toi day → badge +1 tuc thi, khong can doi polling 30 giay.
+  // Luong: User A like bai → backend emit → socket gui toi room cua minh → day chay
   useEffect(() => {
     if (!on) return;
     return on('new_notification', () => {

@@ -147,13 +147,20 @@ exports.sendMessage = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
     }
 
+    // Luu tin nhan vao MongoDB
     const message = await Message.create({
       sender: req.user._id,
       recipient: userId,
       content: content.trim(),
     });
 
-    // Emit via socket if available
+    // ==================== EMIT TIN NHAN QUA SOCKET.IO ====================
+    // Sau khi luu tin nhan vao DB, gui event "new_message" real-time toi nguoi nhan.
+    // Luong: User A gui tin → luu DB → io.to("user:<B>").emit("new_message", data)
+    //   → Frontend User B (ChatWidget.jsx) lang nghe event "new_message"
+    //   → Neu dang mo chat voi A: hien tin nhan ngay + mark read
+    //   → Neu khong mo chat: badge +1, cap nhat conversation list
+    // senderInfo chua username + avatar de frontend hien thi ma khong can goi API them.
     const io = req.app.get('io');
     if (io) {
       const populatedMsg = {
