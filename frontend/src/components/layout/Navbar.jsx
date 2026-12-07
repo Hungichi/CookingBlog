@@ -5,6 +5,7 @@ import {
   FiUser, FiEdit2, FiLogOut, FiGrid,
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
+import { useSocket } from '../../context/SocketContext';
 import api from '../../services/api';
 
 const navLinks = [
@@ -33,6 +34,7 @@ export default function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const menuRef = useRef(null);
   const { user, isLoggedIn, logout } = useAuth();
+  const { on } = useSocket();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -48,6 +50,13 @@ export default function Navbar() {
     const interval = setInterval(fetchUnread, 30000);
     return () => clearInterval(interval);
   }, [fetchUnread]);
+
+  useEffect(() => {
+    if (!on) return;
+    return on('new_notification', () => {
+      setUnreadCount((c) => c + 1);
+    });
+  }, [on]);
 
   useEffect(() => {
     if (location.pathname === '/notifications') setUnreadCount(0);

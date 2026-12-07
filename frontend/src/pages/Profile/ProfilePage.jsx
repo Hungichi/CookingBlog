@@ -189,6 +189,12 @@ export default function ProfilePage() {
             if (targetId === profile.id) {
               setProfile((p) => ({ ...p, followersCount: data.followersCount, isFollowing: data.isFollowing }));
             }
+            if (isOwn && targetId !== profile.id) {
+              setProfile((p) => ({
+                ...p,
+                followingCount: p.followingCount + (data.isFollowing ? 1 : -1),
+              }));
+            }
           }}
         />
       )}

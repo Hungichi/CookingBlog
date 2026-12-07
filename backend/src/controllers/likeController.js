@@ -1,6 +1,7 @@
 const Like = require('../models/Like');
 const Post = require('../models/Post');
 const Notification = require('../models/Notification');
+const emitNotification = require('../utils/emitNotification');
 
 // POST /api/posts/:postId/like — toggle like on a post, creates notification for author
 exports.toggle = async (req, res, next) => {
@@ -25,12 +26,13 @@ exports.toggle = async (req, res, next) => {
     await Post.findByIdAndUpdate(postId, { $inc: { likesCount: 1 } });
 
     if (post.author.toString() !== userId.toString()) {
-      await Notification.create({
+      const notif = await Notification.create({
         recipient: post.author,
         sender: userId,
         type: 'post_liked',
         post: postId,
       });
+      emitNotification(req, post.author, notif);
     }
 
     res.json({ success: true, liked: true, likesCount: post.likesCount + 1 });

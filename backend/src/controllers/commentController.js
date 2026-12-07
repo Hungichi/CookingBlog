@@ -1,6 +1,7 @@
 const Comment = require('../models/Comment');
 const Post = require('../models/Post');
 const Notification = require('../models/Notification');
+const emitNotification = require('../utils/emitNotification');
 
 // POST /api/posts/:postId/comments — create comment or reply, notifies post author or parent comment author
 exports.create = async (req, res, next) => {
@@ -34,22 +35,24 @@ exports.create = async (req, res, next) => {
     if (parentId) {
       const parentComment = await Comment.findById(parentId);
       if (parentComment && parentComment.author.toString() !== req.user._id.toString()) {
-        await Notification.create({
+        const notif = await Notification.create({
           recipient: parentComment.author,
           sender: req.user._id,
           type: 'comment_reply',
           post: postId,
           comment: comment._id,
         });
+        emitNotification(req, parentComment.author, notif);
       }
     } else if (post.author.toString() !== req.user._id.toString()) {
-      await Notification.create({
+      const notif = await Notification.create({
         recipient: post.author,
         sender: req.user._id,
         type: 'post_commented',
         post: postId,
         comment: comment._id,
       });
+      emitNotification(req, post.author, notif);
     }
 
     res.status(201).json({ success: true, data: populated });
