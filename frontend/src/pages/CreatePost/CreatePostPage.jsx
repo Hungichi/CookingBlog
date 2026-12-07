@@ -53,8 +53,11 @@ export default function CreatePostPage() {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
+  const AUTOSAVE_KEY = 'tdp_draft_autosave';
+
   const handleSubmit = async (payload, status) => {
     const post = await createPost(payload);
+    localStorage.removeItem(AUTOSAVE_KEY);
     if (status === 'draft') {
       setDraft(post);
       window.scrollTo({ top: 0 });
@@ -68,6 +71,7 @@ export default function CreatePostPage() {
       <DraftSaved
         post={draft}
         onCreateAnother={() => {
+          localStorage.removeItem(AUTOSAVE_KEY);
           setInitialForm(createEmptyForm(draft.type));
           setDraft(null);
         }}
@@ -79,6 +83,7 @@ export default function CreatePostPage() {
     <PostForm
       initialForm={initialForm}
       onSubmit={handleSubmit}
+      autoSaveKey={AUTOSAVE_KEY}
       header={
         <>
           <h1 className="font-heading font-bold text-2xl lg:text-[32px] text-[#252525]">Create New Post</h1>

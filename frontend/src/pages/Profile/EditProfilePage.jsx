@@ -21,7 +21,9 @@ export default function EditProfilePage() {
   const [success, setSuccess] = useState('');
   const [avatarBroken, setAvatarBroken] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const fileRef = useRef(null);
+  const coverRef = useRef(null);
   const [hasPassword, setHasPassword] = useState(true);
   
   const [deletePw, setDeletePw] = useState('');
@@ -43,6 +45,7 @@ export default function EditProfilePage() {
           username: d.username || '',
           bio: d.bio || '',
           avatar: d.avatar || '',
+          coverImage: d.coverImage || '',
         });
       })
       .catch((err) => setError(err.response?.data?.message || 'Cannot load your profile.'))
@@ -84,6 +87,30 @@ export default function EditProfilePage() {
     }
   };
 
+  const handleCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return setError('Please select an image file.');
+    if (file.size > 10 * 1024 * 1024) return setError('Cover image must be under 10MB.');
+    setError('');
+    setUploadingCover(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('upload_preset', UPLOAD_PRESET);
+      fd.append('folder', 'cooking-blog/covers');
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      setForm((prev) => ({ ...prev, coverImage: data.secure_url }));
+    } catch (err) {
+      setError(err.message || 'Cover upload failed.');
+    } finally {
+      setUploadingCover(false);
+      e.target.value = '';
+    }
+  };
+
   const validate = () => {
     if (!USERNAME_REGEX.test(form.username.trim()))
       return 'Username must be 3-30 characters: letters, numbers, _ and . only.';
@@ -107,6 +134,7 @@ export default function EditProfilePage() {
         username: form.username.trim(),
         bio: form.bio.trim(),
         avatar: form.avatar.trim(),
+        coverImage: form.coverImage.trim(),
       });
       const d = res.data.data;
       // Đồng bộ Navbar: cập nhật user trong context và localStorage
@@ -214,6 +242,41 @@ const handleDelete = (e) => {
                   Remove
                 </button>
               )}
+            </div>
+          </div>
+
+          {/* Cover Image */}
+          <div className="mb-6">
+            <p className={labelClass}>Cover photo</p>
+            <div className="relative mt-1.5 overflow-hidden rounded-xl border border-cream-dark bg-cream">
+              {form.coverImage ? (
+                <img src={form.coverImage} alt="Cover preview" className="h-32 w-full object-cover sm:h-40" />
+              ) : (
+                <div className="flex h-32 items-center justify-center bg-secondary/10 sm:h-40">
+                  <p className="text-sm text-gray-400">No cover image</p>
+                </div>
+              )}
+              <div className="absolute bottom-2 right-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => coverRef.current?.click()}
+                  disabled={uploadingCover}
+                  className="flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 text-xs font-medium text-gray-700 shadow hover:bg-white disabled:opacity-60"
+                >
+                  <FiCamera size={13} />
+                  {uploadingCover ? 'Uploading...' : 'Change cover'}
+                </button>
+                {form.coverImage && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, coverImage: '' }))}
+                    className="rounded-lg bg-white/90 px-3 py-1.5 text-xs font-medium text-red-500 shadow hover:bg-white"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <input ref={coverRef} type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
             </div>
           </div>
 

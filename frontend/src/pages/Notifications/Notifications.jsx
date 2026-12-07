@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  FiBell, FiHeart, FiMessageSquare, FiUserPlus, FiArrowLeft, FiCheck,
+  FiBell, FiHeart, FiMessageSquare, FiUserPlus, FiArrowLeft, FiCheck, FiFileText,
 } from 'react-icons/fi';
 import api from '../../services/api';
 
@@ -23,6 +23,7 @@ const TYPE_CONFIG = {
   post_commented: { icon: FiMessageSquare, color: 'text-blue-500 bg-blue-50', label: 'commented on your post' },
   comment_reply: { icon: FiMessageSquare, color: 'text-primary bg-primary/10', label: 'replied to your comment' },
   new_follower: { icon: FiUserPlus, color: 'text-green-500 bg-green-50', label: 'started following you' },
+  new_post: { icon: FiFileText, color: 'text-purple-500 bg-purple-50', label: 'published a new post' },
 };
 
 function timeAgo(dateStr) {

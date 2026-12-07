@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema(
     googleId: { type: String, unique: true, sparse: true },
     password: { type: String, required: function () { return !this.googleId; }, select: false },
     avatar: { type: String, default: '' },
+    coverImage: { type: String, default: '' },
     bio: { type: String, default: '', maxlength: 200 },
     followers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],

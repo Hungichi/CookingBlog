@@ -29,8 +29,9 @@ const formatPrivateProfile = (user) => ({
   firstName: user.firstName,
   lastName: user.lastName,
   email: user.email,
-  role: user.role,  
+  role: user.role,
   avatar: user.avatar,
+  coverImage: user.coverImage,
   bio: user.bio,
   followersCount: user.followers.length,
   followingCount: user.following.length,
@@ -45,6 +46,7 @@ const formatPublicProfile = (user) => ({
   firstName: user.firstName,
   lastName: user.lastName,
   avatar: user.avatar,
+  coverImage: user.coverImage,
   bio: user.bio,
   followersCount: user.followers.length,
   followingCount: user.following.length,
@@ -149,6 +151,20 @@ const updateMyProfile = async (req, res, next) => {
         });
       }
       updates.avatar = avatar;
+    }
+
+    if (body.coverImage !== undefined) {
+      if (typeof body.coverImage !== 'string') {
+        return res.status(400).json({ success: false, message: 'Cover image không hợp lệ' });
+      }
+      const coverImage = body.coverImage.trim();
+      if (!isValidUrl(coverImage)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cover image phải là đường link http/https hợp lệ (tối đa 500 ký tự)',
+        });
+      }
+      updates.coverImage = coverImage;
     }
 
     if (Object.keys(updates).length === 0) {
@@ -352,6 +368,66 @@ const getTopCreators = async (req, res, next) => {
   }
 };
 
+// GET /api/users/:id/followers
+const getFollowers = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: 'ID người dùng không hợp lệ' });
+    }
+    const user = await User.findById(id).populate('followers', 'username firstName lastName avatar');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+    }
+    let myFollowing = [];
+    if (req.user) {
+      const me = await User.findById(req.user._id).select('following').lean();
+      myFollowing = (me?.following || []).map(String);
+    }
+    const data = user.followers.map((f) => ({
+      id: f._id,
+      username: f.username,
+      firstName: f.firstName,
+      lastName: f.lastName,
+      avatar: f.avatar,
+      isFollowing: myFollowing.includes(String(f._id)),
+    }));
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+// GET /api/users/:id/following
+const getFollowing = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: 'ID người dùng không hợp lệ' });
+    }
+    const user = await User.findById(id).populate('following', 'username firstName lastName avatar');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+    }
+    let myFollowing = [];
+    if (req.user) {
+      const me = await User.findById(req.user._id).select('following').lean();
+      myFollowing = (me?.following || []).map(String);
+    }
+    const data = user.following.map((f) => ({
+      id: f._id,
+      username: f.username,
+      firstName: f.firstName,
+      lastName: f.lastName,
+      avatar: f.avatar,
+      isFollowing: myFollowing.includes(String(f._id)),
+    }));
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   getMyProfile,
   getUserProfile,
@@ -360,4 +436,6 @@ module.exports = {
   unfollowUser,
   deleteMyAccount,
   getTopCreators,
+  getFollowers,
+  getFollowing,
 };

@@ -4,6 +4,7 @@ import { FiEdit2 } from 'react-icons/fi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import ProfilePosts from './ProfilePosts';
+import FollowListModal from '../../components/common/FollowListModal';
 
 const TABS = [
   { key: 'all', label: 'All Posts' },
@@ -24,6 +25,7 @@ export default function ProfilePage() {
   const [followLoading, setFollowLoading] = useState(false);
   const [tab, setTab] = useState('all');
   const [counts, setCounts] = useState({ all: 0, recipes: 0, stories: 0 });
+  const [followModal, setFollowModal] = useState(null);
 
   // Tải hồ sơ
   useEffect(() => {
@@ -106,16 +108,16 @@ export default function ProfilePage() {
     </button>
   );
 
-  const stats = [
-    { label: 'Posts', value: counts.all },
-    { label: 'Followers', value: profile.followersCount },
-    { label: 'Following', value: profile.followingCount },
-  ];
-
   return (
     <div className="bg-cream font-body">
-      {/* Banner */}
-      <div className="h-28 bg-secondary sm:h-32 md:h-36" />
+      {/* Banner / Cover Image */}
+      {profile.coverImage ? (
+        <div className="h-36 sm:h-44 md:h-52 overflow-hidden">
+          <img src={profile.coverImage} alt="Cover" className="h-full w-full object-cover" />
+        </div>
+      ) : (
+        <div className="h-28 bg-secondary sm:h-32 md:h-36" />
+      )}
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="-mt-12 flex flex-col items-center md:-mt-14 md:flex-row md:items-end md:gap-6">
@@ -135,12 +137,18 @@ export default function ProfilePage() {
 
           <div className="mt-4 flex items-center gap-8 md:mb-2 md:mt-0">
             <div className="flex gap-8">
-              {stats.map((s) => (
-                <div key={s.label} className="text-center">
-                  <p className="text-base font-bold text-secondary">{fmt(s.value)}</p>
-                  <p className="text-[11px] text-gray-500">{s.label}</p>
-                </div>
-              ))}
+              <div className="text-center">
+                <p className="text-base font-bold text-secondary">{fmt(counts.all)}</p>
+                <p className="text-[11px] text-gray-500">Posts</p>
+              </div>
+              <button type="button" onClick={() => setFollowModal('followers')} className="text-center hover:opacity-75 transition-opacity">
+                <p className="text-base font-bold text-secondary">{fmt(profile.followersCount)}</p>
+                <p className="text-[11px] text-gray-500">Followers</p>
+              </button>
+              <button type="button" onClick={() => setFollowModal('following')} className="text-center hover:opacity-75 transition-opacity">
+                <p className="text-base font-bold text-secondary">{fmt(profile.followingCount)}</p>
+                <p className="text-[11px] text-gray-500">Following</p>
+              </button>
             </div>
             <div className="hidden md:block">{actionButton}</div>
           </div>
@@ -171,6 +179,19 @@ export default function ProfilePage() {
 
         <ProfilePosts key={`${profile.id}-${tab}`} authorId={profile.id} tab={tab} />
       </div>
+
+      {followModal && (
+        <FollowListModal
+          userId={profile.id}
+          type={followModal}
+          onClose={() => setFollowModal(null)}
+          onCountChange={(targetId, data) => {
+            if (targetId === profile.id) {
+              setProfile((p) => ({ ...p, followersCount: data.followersCount, isFollowing: data.isFollowing }));
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

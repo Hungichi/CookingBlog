@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LuChefHat, LuChevronDown, LuFileText } from 'react-icons/lu';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LuChefHat, LuChevronDown, LuFileText, LuSave } from 'react-icons/lu';
 import PhotoUploader from './PhotoUploader';
 import StoryContentEditor from './StoryContentEditor';
 import PostPreview from './PostPreview';
@@ -81,20 +81,48 @@ export default function PostForm({
   renderActions,
   sidebarExtra,
   footer,
+  autoSaveKey,
 }) {
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() => {
+    if (autoSaveKey) {
+      try {
+        const saved = localStorage.getItem(autoSaveKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.title !== undefined) return parsed;
+        }
+      } catch { /* ignore corrupt data */ }
+    }
+    return initialForm;
+  });
   const [errors, setErrors] = useState({});
   const [categories, setCategories] = useState([]);
   const [categoryError, setCategoryError] = useState(false);
   const [submitting, setSubmitting] = useState(null);
   const [previewing, setPreviewing] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [autoSaveStatus, setAutoSaveStatus] = useState('');
+  const autoSaveTimer = useRef(null);
 
   useEffect(() => {
     getCategories()
       .then(setCategories)
       .catch(() => setCategoryError(true));
   }, []);
+
+  useEffect(() => {
+    if (!autoSaveKey || !dirty) return undefined;
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    autoSaveTimer.current = setTimeout(() => {
+      try {
+        const toSave = { ...form, images: [] };
+        localStorage.setItem(autoSaveKey, JSON.stringify(toSave));
+        setAutoSaveStatus('Draft auto-saved');
+        setTimeout(() => setAutoSaveStatus(''), 2000);
+      } catch { /* storage full */ }
+    }, 3000);
+    return () => clearTimeout(autoSaveTimer.current);
+  }, [form, dirty, autoSaveKey]);
 
   useEffect(() => {
     if (!dirty || submitting) return undefined;
@@ -116,7 +144,8 @@ export default function PostForm({
     setForm(initialForm);
     setErrors({});
     setDirty(false);
-  }, [initialForm]);
+    if (autoSaveKey) localStorage.removeItem(autoSaveKey);
+  }, [initialForm, autoSaveKey]);
 
   const isStory = form.type === 'story';
   const noun = isStory ? 'story' : 'recipe';
@@ -148,6 +177,7 @@ export default function PostForm({
     try {
       await onSubmit(formToPayload(form, status), status);
       setDirty(false);
+      if (autoSaveKey) localStorage.removeItem(autoSaveKey);
     } catch (err) {
       setErrors(serverErrorsToForm(err));
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -159,7 +189,14 @@ export default function PostForm({
   return (
     <div className="bg-[#F7F2E8] font-['DM_Sans',sans-serif] pb-10 lg:pb-12">
       <div className="max-w-[1440px] mx-auto">
-        <header className="px-4 lg:px-12 pt-5 pb-4 lg:pt-8 lg:pb-8 flex flex-col gap-1 lg:gap-2">{header}</header>
+        <header className="px-4 lg:px-12 pt-5 pb-4 lg:pt-8 lg:pb-8 flex flex-col gap-1 lg:gap-2">
+          {header}
+          {autoSaveStatus && (
+            <p className="flex items-center gap-1.5 text-xs text-green-600">
+              <LuSave className="w-3.5 h-3.5" /> {autoSaveStatus}
+            </p>
+          )}
+        </header>
 
         <div className="lg:px-12">
           <TypeTabs value={form.type} onChange={(type) => setField('type', type)} locked={lockType} />

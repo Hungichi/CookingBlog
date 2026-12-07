@@ -1,5 +1,6 @@
 const Post = require('../models/Post');
 const User = require('../models/User');
+const Notification = require('../models/Notification');
 const mongoose = require('mongoose');
 
 require('../models/Category');
@@ -164,6 +165,18 @@ exports.featured = async (req, res, next) => {
   }
 };
 
+async function notifyFollowers(authorId, post) {
+  const author = await User.findById(authorId).select('followers').lean();
+  if (!author?.followers?.length) return;
+  const docs = author.followers.map((fid) => ({
+    recipient: fid,
+    sender: authorId,
+    type: 'new_post',
+    post: post._id,
+  }));
+  await Notification.insertMany(docs);
+}
+
 exports.createPost = async (req, res, next) => {
   try {
     const data = pickEditable(req.body);
@@ -171,6 +184,11 @@ exports.createPost = async (req, res, next) => {
     if (statusError) return badRequest(res, statusError);
 
     const post = await Post.create({ ...data, author: req.user._id });
+
+    if (post.status === 'published') {
+      notifyFollowers(req.user._id, post).catch(() => {});
+    }
+
     res.status(201).json({ success: true, data: post });
   } catch (err) {
     next(err);
@@ -193,8 +211,13 @@ exports.updatePost = async (req, res, next) => {
     const statusError = checkStatusChange(req.user, data.status, post.status);
     if (statusError) return badRequest(res, statusError);
 
+    const wasDraft = post.status !== 'published';
     post.set(data);
     await post.save();
+
+    if (wasDraft && post.status === 'published') {
+      notifyFollowers(req.user._id, post).catch(() => {});
+    }
 
     res.json({ success: true, data: post });
   } catch (err) {

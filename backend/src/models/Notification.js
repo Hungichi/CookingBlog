@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const NOTIF_TYPES = ['comment_reply', 'new_follower', 'post_liked', 'post_commented'];
+const NOTIF_TYPES = ['comment_reply', 'new_follower', 'post_liked', 'post_commented', 'new_post'];
 
 const notificationSchema = new mongoose.Schema(
   {
